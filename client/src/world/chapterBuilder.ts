@@ -35,6 +35,8 @@ export interface WorldInteractable {
   position: THREE.Vector3;
   radius: number;
   label: string;
+  seatPos?: THREE.Vector3;
+  seatRotY?: number;
   getLabel?: () => string;
   onSync?: (puzzle: PuzzleState) => void;
 }
@@ -264,26 +266,26 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
   // CHAPTER 1: THE FORGOTTEN VILLAGE (Real enterable cottages + hinged doors!)
   // =========================================================================
   if (chapterId === 1) {
-    bounds = { minX: -23, maxX: 23, minZ: -21, maxZ: 21 };
+    bounds = { minX: -27, maxX: 27, minZ: -25, maxZ: 24 };
 
     // Snow ground with gentle outer snow relief
-    const groundGeo = new THREE.CircleGeometry(32, 42);
+    const groundGeo = new THREE.CircleGeometry(38, 44);
     const ground = new THREE.Mesh(groundGeo, snowGroundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     group.add(ground);
-    platforms.push({ minX: -24, maxX: 24, minZ: -24, maxZ: 24, topY: 0 });
-    group.add(makeMountainsRing(16, 48, 0x3b4d70, 0xdbe9ff));
+    platforms.push({ minX: -28, maxX: 28, minZ: -28, maxZ: 28, topY: 0 });
+    group.add(makeMountainsRing(16, 54, 0x3b4d70, 0xdbe9ff));
 
     // Soft snowdrifts around village edge
     const driftMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.8 });
     [
-      [-15, 13, 2.6],
-      [15.5, 12, 2.8],
-      [-17, -2, 2.4],
-      [17, -3, 2.5],
-      [-8, -16, 2.7],
-      [9, -15.5, 2.6],
+      [-19, 15, 2.8],
+      [19.5, 14, 3.0],
+      [-21, -2, 2.6],
+      [21, -3, 2.7],
+      [-9, -19, 2.9],
+      [10, -18.5, 2.8],
     ].forEach(([dx, dz, r]) => {
       const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), driftMat);
       m.scale.set(1.3, 0.24, 1.0);
@@ -292,13 +294,14 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       group.add(m);
     });
 
-    // 4 Real Enterable 3D Cottages with hinged doors, smoke, and full cozy interiors!
+    // 4 Larger, Spacious Enterable 3D Cottages with hinged doors & rich interiors
     const houseDefs: Array<{ id: string; x: number; z: number; rot: number; style: number }> = [
-      { id: 'door_ch1_1', x: -11.8, z: 4.8, rot: 0.68, style: 0 },
-      { id: 'door_ch1_2', x: 11.8, z: 4.2, rot: -0.72, style: 1 },
-      { id: 'door_ch1_3', x: -10.8, z: -9.8, rot: 1.08, style: 2 },
-      { id: 'door_ch1_4', x: 11.2, z: -9.2, rot: -1.04, style: 0 },
+      { id: 'door_ch1_1', x: -13.8, z: 6.0, rot: 0.68, style: 0 },
+      { id: 'door_ch1_2', x: 13.8, z: 5.4, rot: -0.72, style: 1 },
+      { id: 'door_ch1_3', x: -13.0, z: -11.2, rot: 1.08, style: 2 },
+      { id: 'door_ch1_4', x: 13.4, z: -10.6, rot: -1.04, style: 0 },
     ];
+    const stoneStepMat = new THREE.MeshStandardMaterial({ map: textures.stoneMap, roughness: 0.9 });
     houseDefs.forEach((hd) => {
       const c = createEnterableCottage(hd.id, textures, { x: hd.x, z: hd.z }, hd.rot, hd.style);
       group.add(c.group);
@@ -306,15 +309,39 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       colliders.push(...c.colliders);
       updaters.push((elapsed, dt) => c.update(elapsed, dt));
 
+      // Decorative stone stepping path leading from plaza center toward each cottage porch
+      for (let si = 1; si <= 3; si++) {
+        const t = si * 0.2;
+        const sx = THREE.MathUtils.lerp(c.doorInteractPos.x, 0, t);
+        const sz = THREE.MathUtils.lerp(c.doorInteractPos.z, 2.5, t);
+        const tile = new THREE.Mesh(new THREE.CylinderGeometry(0.45 + (si % 2) * 0.08, 0.5, 0.06, 7), stoneStepMat);
+        tile.position.set(sx, 0.02, sz);
+        tile.receiveShadow = true;
+        group.add(tile);
+      }
+
       interactables.push({
         id: hd.id,
         type: 'door',
         position: c.doorInteractPos,
-        radius: 2.3,
+        radius: 2.5,
         label: 'E — Ochish',
         getLabel: () => (c.isOpen() ? 'E — Yopish' : 'E — Ochish'),
         onSync: (p) => c.setOpen(Boolean(p.switches[hd.id])),
       });
+    });
+
+    // Warm village lampposts around the plaza for extra cozy night detail
+    [
+      [-5.6, 5.2],
+      [5.6, 5.2],
+      [-5.8, -1.8],
+      [5.8, -1.8],
+    ].forEach(([lx, lz]) => {
+      const post = createLanternPost(true);
+      post.group.position.set(lx, 0, lz);
+      group.add(post.group);
+      colliders.push({ kind: 'circle', x: lx, z: lz, radius: 0.28, maxY: 3.2 });
     });
 
     // Frozen Fountain in center with real rim collider
@@ -331,7 +358,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     group.add(rim, water, spire);
     colliders.push({ kind: 'circle', x: 0, z: 2.5, radius: 2.75, maxY: 2.5 });
 
-    // Cozy village benches near fountain
+    // Cozy village benches near fountain (exact seat coordinates so penguins sit ON the bench)
     [
       [-3.8, 3.8, Math.PI * 0.72],
       [3.8, 3.8, -Math.PI * 0.72],
@@ -345,19 +372,21 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
         id: `ch1_bench_${idx}`,
         type: 'bench',
         position: new THREE.Vector3(bx, 0, bz),
-        radius: 1.75,
+        seatPos: new THREE.Vector3(bx, 0.46, bz),
+        seatRotY: rot,
+        radius: 1.85,
         label: "E — O'tirish",
       });
     });
 
     // Pine trees with trunk-only circle colliders
-    const treeCount = Math.floor(18 * envDetail);
+    const treeCount = Math.floor(20 * envDetail);
     for (let i = 0; i < treeCount; i++) {
       const a = (i / treeCount) * Math.PI * 2;
-      const dist = 17.5 + (i % 3) * 2.5;
+      const dist = 21.5 + (i % 3) * 2.5;
       const tx = Math.cos(a) * dist;
       const tz = Math.sin(a) * dist;
-      const sc = 0.88 + (i % 3) * 0.24;
+      const sc = 0.92 + (i % 3) * 0.24;
       const tree = createSnowPineTree(sc, i % 2 === 0 ? 0x2c5a52 : 0x234c4e);
       tree.position.set(tx, 0, tz);
       group.add(tree);

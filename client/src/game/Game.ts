@@ -76,6 +76,8 @@ export class TwoHeartsGame {
   private heartlightTick = 0;
   private boatSyncTick = 0;
   private landTimer = 0;
+  private seatedOnBench = false;
+  private seatStandPos = new THREE.Vector3();
 
   public mode: 'menu' | 'lobby' | 'playing' | 'paused' | 'ending' = 'menu';
   public currentRoom: RoomState | null = null;
@@ -619,65 +621,79 @@ export class TwoHeartsGame {
       if (inp.wheelDelta) this.camRig.zoom(inp.wheelDelta);
 
       const moveLen = Math.hypot(inp.moveX, inp.moveY);
-      const speed = inp.run ? 7.8 : 4.8;
-      const sinY = Math.sin(this.camRig.yaw);
-      const cosY = Math.cos(this.camRig.yaw);
-
-      const forwardX = -sinY;
-      const forwardZ = -cosY;
-      const rightX = cosY;
-      const rightZ = -sinY;
-
-      let wishX = forwardX * inp.moveY + rightX * inp.moveX;
-      let wishZ = forwardZ * inp.moveY + rightZ * inp.moveX;
-      if (moveLen > 1) {
-        wishX /= moveLen;
-        wishZ /= moveLen;
+      if (this.seatedOnBench && (moveLen > 0.2 || inp.jumpPressed)) {
+        this.seatedOnBench = false;
+        this.activeEmote = null;
+        this.activeEmoteTimer = 0;
+        this.localPos.copy(this.seatStandPos);
       }
 
-      const floor = this.getFloorHeight(this.localPos.x, this.localPos.z);
-      const accel = floor.onIce ? 5.2 : 18.0;
-      this.localVel.x = THREE.MathUtils.lerp(this.localVel.x, wishX * speed, 1 - Math.exp(-accel * dt));
-      this.localVel.z = THREE.MathUtils.lerp(this.localVel.z, wishZ * speed, 1 - Math.exp(-accel * dt));
+      if (!this.seatedOnBench) {
+        const speed = inp.run ? 7.8 : 4.8;
+        const sinY = Math.sin(this.camRig.yaw);
+        const cosY = Math.cos(this.camRig.yaw);
 
-      if (inp.jumpPressed && this.localGrounded) {
-        this.localVel.y = 7.8;
-        this.localGrounded = false;
-        this.audio.playJump();
-      }
+        const forwardX = -sinY;
+        const forwardZ = -cosY;
+        const rightX = cosY;
+        const rightZ = -sinY;
 
-      this.localVel.y -= 20.5 * dt;
-      this.localPos.addScaledVector(this.localVel, dt);
+        let wishX = forwardX * inp.moveY + rightX * inp.moveX;
+        let wishZ = forwardZ * inp.moveY + rightZ * inp.moveX;
+        if (moveLen > 1) {
+          wishX /= moveLen;
+          wishZ /= moveLen;
+        }
 
-      // Keep inside chapter bounds
-      const b = this.world.bounds;
-      this.localPos.x = THREE.MathUtils.clamp(this.localPos.x, b.minX, b.maxX);
-      this.localPos.z = THREE.MathUtils.clamp(this.localPos.z, b.minZ, b.maxZ);
+        const floor = this.getFloorHeight(this.localPos.x, this.localPos.z);
+        const accel = floor.onIce ? 5.2 : 18.0;
+        this.localVel.x = THREE.MathUtils.lerp(this.localVel.x, wishX * speed, 1 - Math.exp(-accel * dt));
+        this.localVel.z = THREE.MathUtils.lerp(this.localVel.z, wishZ * speed, 1 - Math.exp(-accel * dt));
 
-      // 3D obstacle & penguin-to-penguin collision resolution
-      resolveCollisions(this.localPos, 0.42, this.world.colliders);
-      if (this.remoteVisible) {
-        separatePenguins(this.localPos, this.remoteRig.root.position, 0.78);
+        if (inp.jumpPressed && this.localGrounded) {
+          this.localVel.y = 7.8;
+          this.localGrounded = false;
+          this.audio.playJump();
+        }
+
+        this.localVel.y -= 20.5 * dt;
+        this.localPos.addScaledVector(this.localVel, dt);
+
+        // Keep inside chapter bounds
+        const b = this.world.bounds;
+        this.localPos.x = THREE.MathUtils.clamp(this.localPos.x, b.minX, b.maxX);
+        this.localPos.z = THREE.MathUtils.clamp(this.localPos.z, b.minZ, b.maxZ);
+
+        // 3D obstacle & penguin-to-penguin collision resolution
+        resolveCollisions(this.localPos, 0.42, this.world.colliders);
+        if (this.remoteVisible) {
+          separatePenguins(this.localPos, this.remoteRig.root.position, 0.78);
+        }
+
+        const nextFloor = this.getFloorHeight(this.localPos.x, this.localPos.z);
+        if (nextFloor.y > -4 && this.localPos.y <= nextFloor.y) {
+          if (!this.localGrounded && this.localVel.y < -4) {
+            this.landTimer = 0.14;
+            this.audio.playLand();
+          }
+          this.localPos.y = nextFloor.y;
+          this.localVel.y = 0;
+          this.localGrounded = true;
+        } else if (this.localPos.y < -3.5) {
+          // Splash burst and gentle respawn if player slips into the river gap
+          this.particles.emit('snowburst', this.localPos, 14, 0x7ec8ff);
+          const spawn = CHAPTERS[this.world.chapterId].spawnMale;
+          this.localPos.set(spawn.x, spawn.y + 0.5, spawn.z);
+          this.localVel.set(0, 0, 0);
+        } else {
+          this.localGrounded = false;
+        }
+      } else {
+        this.localVel.set(0, 0, 0);
+        this.localGrounded = true;
       }
 
       const nextFloor = this.getFloorHeight(this.localPos.x, this.localPos.z);
-      if (nextFloor.y > -4 && this.localPos.y <= nextFloor.y) {
-        if (!this.localGrounded && this.localVel.y < -4) {
-          this.landTimer = 0.14;
-          this.audio.playLand();
-        }
-        this.localPos.y = nextFloor.y;
-        this.localVel.y = 0;
-        this.localGrounded = true;
-      } else if (this.localPos.y < -3.5) {
-        // Splash burst and gentle respawn if player slips into the river gap
-        this.particles.emit('snowburst', this.localPos, 14, 0x7ec8ff);
-        const spawn = CHAPTERS[this.world.chapterId].spawnMale;
-        this.localPos.set(spawn.x, spawn.y + 0.5, spawn.z);
-        this.localVel.set(0, 0, 0);
-      } else {
-        this.localGrounded = false;
-      }
 
       const horizSpeed = Math.hypot(this.localVel.x, this.localVel.z);
       if (horizSpeed > 0.35) {
@@ -785,8 +801,21 @@ export class TwoHeartsGame {
               this.audio.playCrystalChime();
               this.hooks.onToast("Sovg'a ochildi!", 'love');
             } else if (it.type === 'bench') {
+              if (it.seatPos) {
+                const rot = it.seatRotY ?? 0;
+                this.localPos.copy(it.seatPos);
+                this.localRotY = rot;
+                this.seatStandPos.set(
+                  it.seatPos.x + Math.sin(rot) * 1.15,
+                  0,
+                  it.seatPos.z + Math.cos(rot) * 1.15
+                );
+              }
+              this.localVel.set(0, 0, 0);
+              this.localGrounded = true;
+              this.seatedOnBench = true;
               this.activeEmote = 'sit';
-              this.activeEmoteTimer = 10;
+              this.activeEmoteTimer = 999;
               this.audio.playChirp(this.localRig.role === 'female');
             } else if (it.type === 'switch') {
               this.handleLocalPuzzleInteract({ type: 'switch', targetId: it.id, active: true });
@@ -848,7 +877,17 @@ export class TwoHeartsGame {
       this.remoteRig.update(dt, this.elapsed + 0.5, this.remoteAnim, this.remoteSpeed);
     }
 
-    this.camRig.update(this.camera, this.localPos, dt, { indoor: this.world.chapterId === 0 });
+    let insideCottage = null;
+    for (const c of this.world.doors.values()) {
+      if (c.containsPoint(this.localPos)) {
+        insideCottage = c;
+        break;
+      }
+    }
+    this.camRig.update(this.camera, this.localPos, dt, {
+      indoor: this.world.chapterId === 0,
+      insideCottage,
+    });
     this.particles.update(dt, this.elapsed, this.localPos);
     if (this.world.chapterId === 0 && Math.random() < 0.18) {
       this.particles.emit('ember', new THREE.Vector3(0, 0.7, -4.0), 1);

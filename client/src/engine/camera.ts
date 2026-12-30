@@ -27,9 +27,16 @@ export class ThirdPersonCamera {
     camera: THREE.PerspectiveCamera,
     target: THREE.Vector3,
     dt: number,
-    options?: { indoor?: boolean; menuMode?: boolean; menuAngle?: number; endingMode?: boolean }
+    options?: {
+      indoor?: boolean;
+      insideCottage?: { clampCameraWorld: (pos: THREE.Vector3) => void } | null;
+      menuMode?: boolean;
+      menuAngle?: number;
+      endingMode?: boolean;
+    }
   ): void {
-    const smooth = 1 - Math.exp(-8 * dt);
+    const inAnyInterior = Boolean(options?.indoor || options?.insideCottage);
+    const smooth = 1 - Math.exp(-(inAnyInterior ? 13 : 8) * dt);
 
     if (options?.menuMode) {
       const a = options.menuAngle || 0;
@@ -52,9 +59,14 @@ export class ThirdPersonCamera {
       return;
     }
 
-    const dist = options?.indoor ? Math.min(this.distance, 5.4) : this.distance;
-    const hDist = Math.cos(this.pitch) * dist;
-    const vDist = Math.sin(this.pitch) * dist;
+    const dist = options?.insideCottage
+      ? Math.min(this.distance, 3.6)
+      : options?.indoor
+      ? Math.min(this.distance, 5.2)
+      : this.distance;
+    const effPitch = options?.insideCottage ? THREE.MathUtils.clamp(this.pitch, -0.05, 0.42) : this.pitch;
+    const hDist = Math.cos(effPitch) * dist;
+    const vDist = Math.sin(effPitch) * dist;
 
     const desiredPos = new THREE.Vector3(
       target.x + Math.sin(this.yaw) * hDist,
@@ -62,15 +74,16 @@ export class ThirdPersonCamera {
       target.z + Math.cos(this.yaw) * hDist
     );
 
-    // Simple collision avoidance with ground and indoor bounds
-    desiredPos.y = Math.max(0.65, desiredPos.y);
-    if (options?.indoor) {
+    desiredPos.y = Math.max(0.7, desiredPos.y);
+    if (options?.insideCottage) {
+      options.insideCottage.clampCameraWorld(desiredPos);
+    } else if (options?.indoor) {
       desiredPos.x = THREE.MathUtils.clamp(desiredPos.x, -5.0, 5.0);
       desiredPos.z = THREE.MathUtils.clamp(desiredPos.z, -4.6, 4.8);
       desiredPos.y = Math.min(desiredPos.y, 4.1);
     }
 
-    const desiredLook = new THREE.Vector3(target.x, target.y + 1.2, target.z);
+    const desiredLook = new THREE.Vector3(target.x, target.y + 1.15, target.z);
     this.currentPos.lerp(desiredPos, smooth);
     this.currentLook.lerp(desiredLook, smooth);
     camera.position.copy(this.currentPos);
