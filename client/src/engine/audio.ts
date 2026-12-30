@@ -250,6 +250,43 @@ export class AudioEngine {
     });
   }
 
+  public playDoorSound(open: boolean): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(open ? 130 : 185, t);
+    osc.frequency.exponentialRampToValueAtTime(open ? 210 : 95, t + 0.16);
+    g.gain.setValueAtTime(0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    osc.connect(g);
+    g.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.2);
+  }
+
+  public playSplash(): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const len = Math.floor(this.ctx.sampleRate * 0.28);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 650;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.26;
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(this.sfxGain);
+    src.start();
+  }
+
   public playSuccessChord(): void {
     if (!this.ctx || !this.sfxGain) return;
     const notes = [392.0, 493.88, 587.33, 783.99, 987.77];

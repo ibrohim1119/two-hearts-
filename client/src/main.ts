@@ -107,8 +107,8 @@ uiRoot.innerHTML = `
   </div>
 
   <div id="ending-screen" class="ending-overlay hidden">
-    <div class="ending-quote">“THE JOURNEY WAS BEAUTIFUL BECAUSE WE WALKED IT TOGETHER.”</div>
-    <div class="ending-sub">TWO HEARTS. ONE JOURNEY. FOREVER.</div>
+    <div class="ending-quote">“The brightest light is the one we create together.”</div>
+    <div class="ending-sub">TWO HEARTS • THE LIGHT THAT CONNECTS US</div>
     <div style="font-size:1rem; letter-spacing:0.3em; color:rgba(255,255,255,0.72);">THE END</div>
     <div style="display:flex; gap:10px; margin-top:14px;">
       <button class="btn btn-primary" id="btn-end-photo">Save Photo</button>

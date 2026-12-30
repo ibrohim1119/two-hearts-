@@ -680,8 +680,9 @@ export class TwoHeartsGame {
           this.localVel.y = 0;
           this.localGrounded = true;
         } else if (this.localPos.y < -3.5) {
-          // Splash burst and gentle respawn if player slips into the river gap
+          // Splash burst, splash audio, and gentle respawn if player slips into the river gap
           this.particles.emit('snowburst', this.localPos, 14, 0x7ec8ff);
+          this.audio.playSplash();
           const spawn = CHAPTERS[this.world.chapterId].spawnMale;
           this.localPos.set(spawn.x, spawn.y + 0.5, spawn.z);
           this.localVel.set(0, 0, 0);
@@ -793,7 +794,7 @@ export class TwoHeartsGame {
               const nextOpen = door ? !door.isOpen() : true;
               if (door) door.setOpen(nextOpen);
               this.handleLocalPuzzleInteract({ type: 'switch', targetId: it.id, active: nextOpen });
-              this.audio.playLand();
+              this.audio.playDoorSound(nextOpen);
             } else if (it.type === 'gift') {
               this.handleLocalPuzzleInteract({ type: 'switch', targetId: it.id, active: true });
               this.particles.emit('heart', it.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 12, 0xff8ec8);

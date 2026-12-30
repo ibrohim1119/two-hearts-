@@ -689,13 +689,15 @@ export function createPenguin(role: PenguinRole, textures: TextureBundle, name?:
       rig.leftEyelid.scale.y = lerp(rig.leftEyelid.scale.y, targetLidScale, 26);
       rig.rightEyelid.scale.y = lerp(rig.rightEyelid.scale.y, targetLidScale, 26);
 
-      // Secondary scarf sway
+      // Secondary scarf & flower accessory sway
       const desiredSway = Math.min(0.65, speed * 0.09) + Math.sin(elapsed * 3.2) * 0.08;
       rig.scarfSway = lerp(rig.scarfSway, desiredSway, 7);
       rig.scarfTailSegments.forEach((seg, idx) => {
         seg.rotation.x = rig.scarfSway * (0.65 + idx * 0.35) + Math.sin(elapsed * 4.5 - idx * 0.7) * 0.08;
         seg.rotation.z = Math.cos(elapsed * 3.1 - idx * 0.5) * 0.07;
       });
+      rig.accessoryGroup.rotation.z =
+        Math.sin(elapsed * 3.6 + (isFemale ? 0.5 : 0)) * (0.03 + Math.min(0.08, speed * 0.012));
     },
   };
 
