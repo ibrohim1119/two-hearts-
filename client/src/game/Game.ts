@@ -56,6 +56,8 @@ export class TwoHeartsGame {
   private remoteRig: PenguinRig;
   private remoteTargetPos = new THREE.Vector3(1.8, 0, 12);
   private remoteTargetRot = Math.PI;
+  private remoteVel = new THREE.Vector3();
+  private lastRemoteMoveAt = 0;
   private remoteAnim: AnimationState = 'idle';
   private remoteVisible = true;
   private remoteSpeed = 0;
@@ -174,6 +176,8 @@ export class TwoHeartsGame {
         this.remoteVisible = true;
         this.remoteTargetPos.set(data.position.x, data.position.y, data.position.z);
         this.remoteTargetRot = data.rotationY;
+        this.remoteVel.set(data.velocity.x, data.velocity.y, data.velocity.z);
+        this.lastRemoteMoveAt = performance.now();
         this.remoteAnim = data.anim;
         this.remoteSpeed = Math.hypot(data.velocity.x, data.velocity.z);
       },
@@ -797,14 +801,26 @@ export class TwoHeartsGame {
       }
     }
 
-    // Smooth remote player interpolation
+    // Smooth remote player interpolation with velocity prediction for weak internet
     this.remoteRig.root.visible = this.remoteVisible;
     if (this.remoteVisible) {
-      this.remoteRig.root.position.lerp(this.remoteTargetPos, 1 - Math.exp(-10 * dt));
+      const sinceMove = (performance.now() - this.lastRemoteMoveAt) / 1000;
+      if (this.lastRemoteMoveAt > 0 && sinceMove < 0.32 && this.remoteSpeed > 0.2) {
+        this.remoteTargetPos.addScaledVector(this.remoteVel, dt * 0.65);
+      } else if (sinceMove > 0.45 && this.remoteAnim !== 'idle') {
+        this.remoteSpeed *= Math.exp(-8 * dt);
+        if (this.remoteSpeed < 0.15) this.remoteAnim = 'idle';
+      }
+      const dist = this.remoteRig.root.position.distanceTo(this.remoteTargetPos);
+      if (dist > 6) {
+        this.remoteRig.root.position.copy(this.remoteTargetPos);
+      } else {
+        this.remoteRig.root.position.lerp(this.remoteTargetPos, 1 - Math.exp(-7.5 * dt));
+      }
       let rdiff = this.remoteTargetRot - this.remoteRig.root.rotation.y;
       while (rdiff > Math.PI) rdiff -= Math.PI * 2;
       while (rdiff < -Math.PI) rdiff += Math.PI * 2;
-      this.remoteRig.root.rotation.y += rdiff * (1 - Math.exp(-10 * dt));
+      this.remoteRig.root.rotation.y += rdiff * (1 - Math.exp(-9 * dt));
       this.remoteRig.update(dt, this.elapsed + 0.5, this.remoteAnim, this.remoteSpeed);
     }
 

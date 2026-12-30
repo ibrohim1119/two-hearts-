@@ -36,7 +36,7 @@ const io = new Server(server, {
     methods: ['GET', 'POST'],
   },
   pingInterval: 10000,
-  pingTimeout: 20000,
+  pingTimeout: 30000,
 });
 
 const rooms = new RoomManager();
@@ -145,7 +145,7 @@ io.on('connection', (socket) => {
       payload.carryingItemId ?? null,
       payload.inBoat
     );
-    socket.to(ctx.room.code).emit('player:moved', {
+    socket.to(ctx.room.code).volatile.emit('player:moved', {
       id: ctx.player.id,
       position: ctx.player.position,
       rotationY: ctx.player.rotationY,

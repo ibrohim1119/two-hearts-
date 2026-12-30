@@ -28,6 +28,7 @@ export interface NetworkCallbacks {
 export class NetworkClient {
   private socket: Socket | null = null;
   private lastMoveSent = 0;
+  private lastMoveSig = '';
   public connected = false;
   public playerId = '';
   public sessionToken = '';
@@ -39,8 +40,9 @@ export class NetworkClient {
     const url = (import.meta.env.VITE_SERVER_URL as string) || undefined;
     this.socket = io(url, {
       transports: ['websocket', 'polling'],
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1200,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 4000,
     });
 
     this.socket.on('connect', () => {
@@ -145,9 +147,23 @@ export class NetworkClient {
 
   public sendMove(payload: PlayerMovePayload, force = false): void {
     const now = performance.now();
-    if (!force && now - this.lastMoveSent < 50) return; // 20 Hz
+    const r = (n: number) => Math.round(n * 1000) / 1000;
+    const compact: PlayerMovePayload = {
+      ...payload,
+      position: { x: r(payload.position.x), y: r(payload.position.y), z: r(payload.position.z) },
+      rotationY: r(payload.rotationY),
+      velocity: { x: r(payload.velocity.x), y: r(payload.velocity.y), z: r(payload.velocity.z) },
+    };
+    const sig = `${compact.position.x},${compact.position.y},${compact.position.z},${compact.rotationY},${compact.anim}`;
+    const changed = sig !== this.lastMoveSig;
+    const elapsed = now - this.lastMoveSent;
+    if (!force) {
+      if (changed && elapsed < 66) return; // ~15 Hz when moving
+      if (!changed && elapsed < 500) return; // 2 Hz heartbeat when idle
+    }
     this.lastMoveSent = now;
-    this.socket?.emit('player:move', payload);
+    this.lastMoveSig = sig;
+    this.socket?.emit('player:move', compact);
   }
 
   public sendEmote(emote: EmoteType): void {
