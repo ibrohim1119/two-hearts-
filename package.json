@@ -1,0 +1,32 @@
+{
+  "name": "two-hearts-game",
+  "version": "1.0.0",
+  "description": "TWO HEARTS: A JOURNEY TOGETHER — A 3D cooperative multiplayer penguin adventure built with Three.js, TypeScript, Express, and Socket.IO",
+  "type": "module",
+  "scripts": {
+    "dev:server": "bun --watch server/index.ts",
+    "dev:client": "vite",
+    "dev": "vite",
+    "build:client": "vite build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build": "vite build && tsc -p tsconfig.server.json",
+    "start": "bun server/index.ts",
+    "start:node": "node dist-server/server/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1",
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.5",
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}
