@@ -15,6 +15,7 @@ import {
 import { createPenguin, PenguinRig } from '../characters/penguin';
 import { AudioEngine } from '../engine/audio';
 import { ThirdPersonCamera } from '../engine/camera';
+import { resolveCollisions, separatePenguins } from '../engine/collision';
 import { InputManager } from '../engine/input';
 import { ParticlePool } from '../engine/particles';
 import { detectRecommendedPreset, QUALITY_PRESETS } from '../engine/quality';
@@ -469,7 +470,7 @@ export class TwoHeartsGame {
     if (!this.currentRoom) return;
     const p = this.currentRoom.puzzle;
     if (payload.type === 'switch' && payload.targetId) {
-      p.switches[payload.targetId] = true;
+      p.switches[payload.targetId] = payload.active ?? true;
       this.audio.playCrystalChime();
     } else if (payload.type === 'snowman') {
       p.snowmanStage = Math.min(3, p.snowmanStage + 1);
@@ -653,6 +654,12 @@ export class TwoHeartsGame {
       this.localPos.x = THREE.MathUtils.clamp(this.localPos.x, b.minX, b.maxX);
       this.localPos.z = THREE.MathUtils.clamp(this.localPos.z, b.minZ, b.maxZ);
 
+      // 3D obstacle & penguin-to-penguin collision resolution
+      resolveCollisions(this.localPos, 0.42, this.world.colliders);
+      if (this.remoteVisible) {
+        separatePenguins(this.localPos, this.remoteRig.root.position, 0.78);
+      }
+
       const nextFloor = this.getFloorHeight(this.localPos.x, this.localPos.z);
       if (nextFloor.y > -4 && this.localPos.y <= nextFloor.y) {
         if (!this.localGrounded && this.localVel.y < -4) {
@@ -663,7 +670,8 @@ export class TwoHeartsGame {
         this.localVel.y = 0;
         this.localGrounded = true;
       } else if (this.localPos.y < -3.5) {
-        // Gentle respawn if player slips into the river gap
+        // Splash burst and gentle respawn if player slips into the river gap
+        this.particles.emit('snowburst', this.localPos, 14, 0x7ec8ff);
         const spawn = CHAPTERS[this.world.chapterId].spawnMale;
         this.localPos.set(spawn.x, spawn.y + 0.5, spawn.z);
         this.localVel.set(0, 0, 0);
@@ -749,7 +757,7 @@ export class TwoHeartsGame {
           continue;
         }
         if (d < it.radius) {
-          promptLabel = it.label;
+          promptLabel = it.getLabel ? it.getLabel() : it.label;
           if (it.type === 'heartlight') {
             if (inp.interactHeld) {
               this.heartlightHolding = true;
@@ -764,7 +772,23 @@ export class TwoHeartsGame {
               this.handleLocalPuzzleInteract({ type: 'heartlight', active: false });
             }
           } else if (inp.interactPressed) {
-            if (it.type === 'switch') {
+            if (it.type === 'door') {
+              const door = this.world.doors.get(it.id);
+              const nextOpen = door ? !door.isOpen() : true;
+              if (door) door.setOpen(nextOpen);
+              this.handleLocalPuzzleInteract({ type: 'switch', targetId: it.id, active: nextOpen });
+              this.audio.playLand();
+            } else if (it.type === 'gift') {
+              this.handleLocalPuzzleInteract({ type: 'switch', targetId: it.id, active: true });
+              this.particles.emit('heart', it.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 12, 0xff8ec8);
+              this.particles.emit('sparkle', it.position.clone().add(new THREE.Vector3(0, 1.0, 0)), 14, 0xffe49e);
+              this.audio.playCrystalChime();
+              this.hooks.onToast("Sovg'a ochildi!", 'love');
+            } else if (it.type === 'bench') {
+              this.activeEmote = 'sit';
+              this.activeEmoteTimer = 10;
+              this.audio.playChirp(this.localRig.role === 'female');
+            } else if (it.type === 'switch') {
               this.handleLocalPuzzleInteract({ type: 'switch', targetId: it.id, active: true });
               this.particles.emit('sparkle', it.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 14, 0xffe49e);
               this.audio.playCrystalChime();

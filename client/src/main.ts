@@ -135,6 +135,12 @@ const game = new TwoHeartsGame(gameRoot, {
   onPromptChange: (label) => {
     currentPrompt = label;
     const p = document.getElementById('interact-prompt')!;
+    const actBtn = document.getElementById('t-act');
+    if (actBtn) {
+      if (label && label.includes('Ochish')) actBtn.textContent = 'OCHISH';
+      else if (label && label.includes('Yopish')) actBtn.textContent = 'YOPISH';
+      else actBtn.textContent = 'ACT';
+    }
     if (label && game.mode === 'playing') {
       p.textContent = label;
       p.classList.remove('hidden');

@@ -368,3 +368,130 @@ export function createPortalArch(colorHex = 0x7ef5ff): { group: THREE.Group; set
     },
   };
 }
+
+/**
+ * Lightweight animated 3D water surface with gentle multi-directional ripples,
+ * deep blue gradient, soft translucency, and shimmering moonlight highlights.
+ */
+export function createAnimatedWater(
+  width: number,
+  depth: number,
+  opts?: { colorDeep?: number; colorShallow?: number; opacity?: number; waveHeight?: number }
+): { mesh: THREE.Mesh; update: (elapsed: number) => void } {
+  const geo = new THREE.PlaneGeometry(width, depth, 28, 28);
+  const uniforms = {
+    uTime: { value: 0 },
+    uDeep: { value: new THREE.Color(opts?.colorDeep ?? 0x0b2556) },
+    uShallow: { value: new THREE.Color(opts?.colorShallow ?? 0x3ea8e0) },
+    uOpacity: { value: opts?.opacity ?? 0.86 },
+    uWave: { value: opts?.waveHeight ?? 0.14 },
+  };
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uWave;
+      varying vec2 vUv;
+      varying float vWave;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        float w1 = sin(p.x * 0.42 + uTime * 1.45) * 0.5;
+        float w2 = cos(p.y * 0.55 - uTime * 1.15) * 0.5;
+        float w3 = sin((p.x + p.y) * 0.28 + uTime * 0.9) * 0.35;
+        float h = (w1 + w2 + w3) * uWave;
+        p.z += h;
+        vWave = w1 + w2;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uDeep;
+      uniform vec3 uShallow;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying float vWave;
+      void main() {
+        float shimmer = 0.5 + 0.5 * sin(vUv.x * 26.0 + uTime * 1.8) * cos(vUv.y * 22.0 - uTime * 1.4);
+        float crest = smoothstep(0.15, 0.95, vWave * 0.5 + 0.5);
+        vec3 col = mix(uDeep, uShallow, crest * 0.65 + shimmer * 0.18);
+        float glint = smoothstep(0.92, 1.0, shimmer) * 0.38;
+        col += vec3(0.75, 0.92, 1.0) * glint;
+        gl_FragColor = vec4(col, uOpacity);
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  return {
+    mesh,
+    update: (elapsed: number) => {
+      uniforms.uTime.value = elapsed;
+    },
+  };
+}
+
+export function createSnowRock(scale = 1, tint = 0x5c697d): THREE.Group {
+  const g = new THREE.Group();
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.9, 0),
+    new THREE.MeshStandardMaterial({ color: tint, roughness: 0.9, flatShading: true })
+  );
+  rock.scale.set(1.2, 0.72, 1.0);
+  rock.position.y = 0.42;
+  rock.castShadow = true;
+  rock.receiveShadow = true;
+  const cap = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.78, 0),
+    new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.78, flatShading: true })
+  );
+  cap.scale.set(1.08, 0.32, 0.92);
+  cap.position.y = 0.76;
+  g.add(rock, cap);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+export function createVillageBench(textures: TextureBundle): THREE.Group {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ map: textures.woodMap, roughness: 0.8 });
+  const dark = new THREE.MeshStandardMaterial({ map: textures.woodDarkMap, roughness: 0.85 });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.58), wood);
+  seat.position.y = 0.44;
+  seat.castShadow = true;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.46, 0.1), wood);
+  back.position.set(0, 0.76, -0.24);
+  back.rotation.x = -0.15;
+  [-0.78, 0.78].forEach((x) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.48), dark);
+    leg.position.set(x, 0.22, 0);
+    g.add(leg);
+  });
+  g.add(seat, back);
+  return g;
+}
+
+export function createGiftBox(color = 0xff6b9d, ribbon = 0xffe066): THREE.Group {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.72, 0.56, 0.72),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
+  );
+  box.position.y = 0.28;
+  box.castShadow = true;
+  const ribMat = new THREE.MeshStandardMaterial({ color: ribbon, roughness: 0.3, metalness: 0.25 });
+  const r1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.6, 0.14), ribMat);
+  r1.position.y = 0.28;
+  const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.6, 0.76), ribMat);
+  r2.position.y = 0.28;
+  const bowL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), ribMat);
+  bowL.scale.set(1.2, 0.6, 0.7);
+  bowL.position.set(-0.12, 0.64, 0);
+  const bowR = bowL.clone();
+  bowR.position.x = 0.12;
+  g.add(box, r1, r2, bowL, bowR);
+  return g;
+}
+

@@ -217,72 +217,85 @@ export function createPenguin(role: PenguinRole, textures: TextureBundle, name?:
     roughness: 0.48,
   });
 
-  // Plump pear-shaped sculpted torso
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 20), featherMat);
-  torso.scale.set(isFemale ? 1.02 : 0.96, 1.24, 0.94);
+  // Plump pear-shaped sculpted torso with soft plush chest
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.43, 28, 22), featherMat);
+  torso.scale.set(isFemale ? 1.0 : 0.97, 1.26, 0.96);
   torso.castShadow = true;
   torso.receiveShadow = true;
   bodyPivot.add(torso);
 
+  const chestTransition = new THREE.Mesh(new THREE.SphereGeometry(0.35, 22, 18), featherMat);
+  chestTransition.scale.set(0.95, 0.8, 0.9);
+  chestTransition.position.set(0, 0.26, 0.02);
+  bodyPivot.add(chestTransition);
+
   // Soft white belly patch curving smoothly
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.37, 22, 18), bellyMat);
-  belly.scale.set(0.86, 1.12, 0.62);
-  belly.position.set(0, -0.05, 0.195);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 20), bellyMat);
+  belly.scale.set(0.88, 1.14, 0.64);
+  belly.position.set(0, -0.05, 0.2);
   belly.receiveShadow = true;
   bodyPivot.add(belly);
 
-  // Cute tail tuft
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.24, 10), featherMat);
-  tail.rotation.x = -Math.PI * 0.65;
+  // Cute rounded tail tuft
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), featherMat);
+  tail.scale.set(0.95, 0.85, 1.55);
+  tail.rotation.x = 0.28;
   tail.position.set(0, -0.32, -0.36);
   bodyPivot.add(tail);
 
   // Head Group
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 0.52, 0.03);
+  headGroup.position.set(0, 0.54, 0.04);
   bodyPivot.add(headGroup);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 24, 20), featherMat);
-  head.scale.set(1.06, 0.98, 1.02);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 26, 22), featherMat);
+  head.scale.set(1.07, 0.99, 1.04);
   head.castShadow = true;
   headGroup.add(head);
 
   // Sweet heart-like pale face mask
-  const faceMaskL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 14), bellyMat);
-  faceMaskL.scale.set(0.95, 1.1, 0.55);
-  faceMaskL.position.set(-0.095, -0.015, 0.215);
+  const faceMaskL = new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 14), bellyMat);
+  faceMaskL.scale.set(0.98, 1.12, 0.58);
+  faceMaskL.position.set(-0.1, -0.015, 0.22);
   headGroup.add(faceMaskL);
   const faceMaskR = faceMaskL.clone();
-  faceMaskR.position.x = 0.095;
+  faceMaskR.position.x = 0.1;
   headGroup.add(faceMaskR);
 
   // Rosy subtle cheeks
   const cheekMat = new THREE.MeshStandardMaterial({
     color: isFemale ? 0xff9ec2 : 0xffb3a0,
     transparent: true,
-    opacity: isFemale ? 0.58 : 0.32,
+    opacity: isFemale ? 0.62 : 0.36,
     roughness: 0.9,
   });
-  const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), cheekMat);
-  cheekL.scale.set(1.2, 0.72, 0.4);
-  cheekL.position.set(-0.18, -0.055, 0.245);
+  const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), cheekMat);
+  cheekL.scale.set(1.25, 0.72, 0.42);
+  cheekL.position.set(-0.19, -0.06, 0.258);
   const cheekR = cheekL.clone();
-  cheekR.position.x = 0.18;
+  cheekR.position.x = 0.19;
   headGroup.add(cheekL, cheekR);
 
-  // Expressive glossy eyes with double catchlights
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0e131f, roughness: 0.08, metalness: 0.1 });
+  // Expressive glossy eyes with subtle rim & dual catchlights
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0b101c, roughness: 0.05, metalness: 0.15 });
+  const irisMat = new THREE.MeshStandardMaterial({
+    color: isFemale ? 0x2f2544 : 0x1b2b48,
+    roughness: 0.12,
+  });
   const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const makeEye = (side: -1 | 1) => {
     const eg = new THREE.Group();
-    eg.position.set(side * 0.115, 0.045, 0.255);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.062 : 0.056, 14, 12), eyeMat);
-    ball.scale.set(1, 1.08, 0.75);
-    const glint1 = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), glintMat);
-    glint1.position.set(side * -0.016, 0.022, 0.036);
-    const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), glintMat);
-    glint2.position.set(side * 0.015, -0.014, 0.037);
-    eg.add(ball, glint1, glint2);
+    eg.position.set(side * 0.122, 0.048, 0.268);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.072 : 0.066, 14, 12), irisMat);
+    iris.scale.set(1, 1.08, 0.62);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.063 : 0.057, 14, 12), eyeMat);
+    ball.scale.set(1, 1.08, 0.72);
+    ball.position.z = 0.008;
+    const glint1 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), glintMat);
+    glint1.position.set(side * -0.017, 0.024, 0.042);
+    const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6), glintMat);
+    glint2.position.set(side * 0.017, -0.016, 0.043);
+    eg.add(iris, ball, glint1, glint2);
     return eg;
   };
   headGroup.add(makeEye(-1), makeEye(1));

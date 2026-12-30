@@ -1,18 +1,23 @@
 import * as THREE from 'three';
 import { CHAPTERS, COLLECTIBLES, HOUSE_CATALOG } from '@shared/chapters';
-import { ChapterId, HouseDecorItem, PuzzleState, Vec3 } from '@shared/types';
+import { ChapterId, HouseDecorItem, PuzzleState } from '@shared/types';
+import { Collider } from '../engine/collision';
 import { TextureBundle } from '../engine/textures';
+import { createEnterableCottage, EnterableCottage } from './cottage';
 import {
   AuroraHandle,
+  createAnimatedWater,
   createAuroraRibbons,
   createCollectibleMesh,
-  createCozyCottage,
+  createGiftBox,
   createLanternPost,
   createPortalArch,
   createSkyDome,
   createSnowmanMesh,
   createSnowPineTree,
+  createSnowRock,
   createStarfield,
+  createVillageBench,
 } from './skyAndProps';
 
 export interface PlatformBox {
@@ -26,10 +31,11 @@ export interface PlatformBox {
 
 export interface WorldInteractable {
   id: string;
-  type: 'plate' | 'switch' | 'snowman' | 'heartlight' | 'portal' | 'boat';
+  type: 'plate' | 'switch' | 'snowman' | 'heartlight' | 'portal' | 'boat' | 'door' | 'gift' | 'bench';
   position: THREE.Vector3;
   radius: number;
   label: string;
+  getLabel?: () => string;
   onSync?: (puzzle: PuzzleState) => void;
 }
 
@@ -38,6 +44,8 @@ export interface BuiltChapter {
   group: THREE.Group;
   aurora: AuroraHandle;
   platforms: PlatformBox[];
+  colliders: Collider[];
+  doors: Map<string, EnterableCottage>;
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   collectibleMeshes: Map<string, THREE.Group>;
   interactables: WorldInteractable[];
@@ -54,12 +62,12 @@ export interface BuiltChapter {
 
 function makeMountainsRing(count: number, radius: number, color: number, snowColor: number): THREE.Group {
   const g = new THREE.Group();
-  const rockMat = new THREE.MeshStandardMaterial({ color, roughness: 0.92 });
-  const capMat = new THREE.MeshStandardMaterial({ color: snowColor, roughness: 0.78 });
+  const rockMat = new THREE.MeshStandardMaterial({ color, roughness: 0.92, flatShading: true });
+  const capMat = new THREE.MeshStandardMaterial({ color: snowColor, roughness: 0.78, flatShading: true });
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2;
-    const h = 16 + Math.random() * 18;
-    const r = 10 + Math.random() * 8;
+    const h = 16 + Math.sin(i * 2.1) * 8 + 10;
+    const r = 10 + Math.cos(i * 1.7) * 4 + 4;
     const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), rockMat);
     peak.position.set(Math.cos(a) * radius, h * 0.42 - 2, Math.sin(a) * radius);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.48, h * 0.36, 7), capMat);
@@ -126,6 +134,8 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
   const meta = CHAPTERS[chapterId];
   const group = new THREE.Group();
   const platforms: PlatformBox[] = [];
+  const colliders: Collider[] = [];
+  const doors = new Map<string, EnterableCottage>();
   const collectibleMeshes = new Map<string, THREE.Group>();
   const interactables: WorldInteractable[] = [];
   const iceBlocks = new Map<string, THREE.Mesh>();
@@ -134,7 +144,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
   // Sky & stars & aurora
   group.add(createSkyDome(meta.skyTop, meta.skyBottom));
   if (chapterId !== 0) {
-    group.add(createStarfield(Math.floor(380 * envDetail)));
+    group.add(createStarfield(Math.floor(420 * envDetail)));
   }
   const aurora = createAuroraRibbons(meta.auroraStrength);
   group.add(aurora.group);
@@ -154,11 +164,11 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
   });
   const iceMat = new THREE.MeshStandardMaterial({
     map: textures.iceMap,
-    color: 0xb8eeff,
-    roughness: 0.14,
-    metalness: 0.18,
+    color: 0xc2f2ff,
+    roughness: 0.12,
+    metalness: 0.22,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.84,
   });
 
   // =========================================================================
@@ -207,13 +217,14 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       new THREE.MeshBasicMaterial({ color: 0xff8c2b })
     );
     flame.position.set(0, 0.6, -4.1);
-    fireplaceLight = new THREE.PointLight(0xffa042, 9.0, 16, 1.4);
+    fireplaceLight = new THREE.PointLight(0xffa042, 9.5, 16, 1.4);
     fireplaceLight.position.set(0, 1.4, -3.5);
     group.add(fpBase, hearth, flame, fireplaceLight);
+    colliders.push({ kind: 'obb', cx: 0, cz: -4.45, hx: 1.35, hz: 0.6, rotY: 0, maxY: 4 });
 
     updaters.push((elapsed) => {
       flame.scale.y = 0.85 + Math.sin(elapsed * 12) * 0.2;
-      if (fireplaceLight) fireplaceLight.intensity = 8.4 + Math.sin(elapsed * 9.5) * 1.1;
+      if (fireplaceLight) fireplaceLight.intensity = 8.8 + Math.sin(elapsed * 9.5) * 1.1;
     });
 
     // Two cozy little beds (blue & pink quilts)
@@ -227,6 +238,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       pillow.position.set(0, 0.46, -0.78);
       bed.add(frame, quilt, pillow);
       bed.position.set(x, 0, -2.5);
+      colliders.push({ kind: 'obb', cx: x, cz: -2.5, hx: 0.82, hz: 1.12, rotY: 0, maxY: 1.5 });
       return bed;
     };
     group.add(makeBed(-4.2, 0x4a90d9), makeBed(4.2, 0xf07ba5));
@@ -249,33 +261,67 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
   }
 
   // =========================================================================
-  // CHAPTER 1: THE FORGOTTEN VILLAGE
+  // CHAPTER 1: THE FORGOTTEN VILLAGE (Real enterable cottages + hinged doors!)
   // =========================================================================
   if (chapterId === 1) {
-    bounds = { minX: -22, maxX: 22, minZ: -20, maxZ: 20 };
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 40), snowGroundMat);
+    bounds = { minX: -23, maxX: 23, minZ: -21, maxZ: 21 };
+
+    // Snow ground with gentle outer snow relief
+    const groundGeo = new THREE.CircleGeometry(32, 42);
+    const ground = new THREE.Mesh(groundGeo, snowGroundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     group.add(ground);
     platforms.push({ minX: -24, maxX: 24, minZ: -24, maxZ: 24, topY: 0 });
     group.add(makeMountainsRing(16, 48, 0x3b4d70, 0xdbe9ff));
 
-    // Cozy village houses
-    const houses: Array<[number, number, number]> = [
-      [-11.5, 4.5, 0.65],
-      [11.5, 4.0, -0.7],
-      [-10.5, -9.5, 1.1],
-      [11.0, -9.0, -1.05],
-    ];
-    houses.forEach(([x, z, rot]) => {
-      const c = createCozyCottage(textures, 1.0);
-      c.position.set(x, 0, z);
-      c.rotation.y = rot;
-      group.add(c);
+    // Soft snowdrifts around village edge
+    const driftMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.8 });
+    [
+      [-15, 13, 2.6],
+      [15.5, 12, 2.8],
+      [-17, -2, 2.4],
+      [17, -3, 2.5],
+      [-8, -16, 2.7],
+      [9, -15.5, 2.6],
+    ].forEach(([dx, dz, r]) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), driftMat);
+      m.scale.set(1.3, 0.24, 1.0);
+      m.position.set(dx, -0.05, dz);
+      m.receiveShadow = true;
+      group.add(m);
     });
 
-    // Frozen Fountain in center
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.35, 10, 28), new THREE.MeshStandardMaterial({ map: textures.stoneMap, roughness: 0.85 }));
+    // 4 Real Enterable 3D Cottages with hinged doors, smoke, and full cozy interiors!
+    const houseDefs: Array<{ id: string; x: number; z: number; rot: number; style: number }> = [
+      { id: 'door_ch1_1', x: -11.8, z: 4.8, rot: 0.68, style: 0 },
+      { id: 'door_ch1_2', x: 11.8, z: 4.2, rot: -0.72, style: 1 },
+      { id: 'door_ch1_3', x: -10.8, z: -9.8, rot: 1.08, style: 2 },
+      { id: 'door_ch1_4', x: 11.2, z: -9.2, rot: -1.04, style: 0 },
+    ];
+    houseDefs.forEach((hd) => {
+      const c = createEnterableCottage(hd.id, textures, { x: hd.x, z: hd.z }, hd.rot, hd.style);
+      group.add(c.group);
+      doors.set(hd.id, c);
+      colliders.push(...c.colliders);
+      updaters.push((elapsed, dt) => c.update(elapsed, dt));
+
+      interactables.push({
+        id: hd.id,
+        type: 'door',
+        position: c.doorInteractPos,
+        radius: 2.3,
+        label: 'E — Ochish',
+        getLabel: () => (c.isOpen() ? 'E — Yopish' : 'E — Ochish'),
+        onSync: (p) => c.setOpen(Boolean(p.switches[hd.id])),
+      });
+    });
+
+    // Frozen Fountain in center with real rim collider
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.35, 10, 28),
+      new THREE.MeshStandardMaterial({ map: textures.stoneMap, roughness: 0.85 })
+    );
     rim.rotation.x = Math.PI / 2;
     rim.position.set(0, 0.35, 2.5);
     const water = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.25, 24), iceMat);
@@ -283,27 +329,86 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     const spire = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.4, 8), iceMat);
     spire.position.set(0, 1.4, 2.5);
     group.add(rim, water, spire);
+    colliders.push({ kind: 'circle', x: 0, z: 2.5, radius: 2.75, maxY: 2.5 });
 
-    // Pine trees
+    // Cozy village benches near fountain
+    [
+      [-3.8, 3.8, Math.PI * 0.72],
+      [3.8, 3.8, -Math.PI * 0.72],
+    ].forEach(([bx, bz, rot], idx) => {
+      const bench = createVillageBench(textures);
+      bench.position.set(bx, 0, bz);
+      bench.rotation.y = rot;
+      group.add(bench);
+      colliders.push({ kind: 'obb', cx: bx, cz: bz, hx: 0.95, hz: 0.35, rotY: -rot, maxY: 1.2 });
+      interactables.push({
+        id: `ch1_bench_${idx}`,
+        type: 'bench',
+        position: new THREE.Vector3(bx, 0, bz),
+        radius: 1.75,
+        label: "E — O'tirish",
+      });
+    });
+
+    // Pine trees with trunk-only circle colliders
     const treeCount = Math.floor(18 * envDetail);
     for (let i = 0; i < treeCount; i++) {
       const a = (i / treeCount) * Math.PI * 2;
-      const dist = 17 + (i % 3) * 2.8;
-      const tree = createSnowPineTree(0.9 + (i % 3) * 0.22);
-      tree.position.set(Math.cos(a) * dist, 0, Math.sin(a) * dist);
+      const dist = 17.5 + (i % 3) * 2.5;
+      const tx = Math.cos(a) * dist;
+      const tz = Math.sin(a) * dist;
+      const sc = 0.88 + (i % 3) * 0.24;
+      const tree = createSnowPineTree(sc, i % 2 === 0 ? 0x2c5a52 : 0x234c4e);
+      tree.position.set(tx, 0, tz);
       group.add(tree);
+      colliders.push({ kind: 'circle', x: tx, z: tz, radius: 0.42 * sc, maxY: 5 });
     }
+
+    // Snowy rocks
+    [
+      [-7.2, 11.4, 0.95],
+      [7.4, 10.6, 0.82],
+      [-5.5, -13.5, 1.05],
+      [6.2, -13.0, 0.9],
+    ].forEach(([rx, rz, sc]) => {
+      const rock = createSnowRock(sc);
+      rock.position.set(rx, 0, rz);
+      group.add(rock);
+      colliders.push({ kind: 'circle', x: rx, z: rz, radius: 0.88 * sc, maxY: 2 });
+    });
+
+    // Surprise gift boxes
+    const gifts: Array<[string, number, number, number, number]> = [
+      ['ch1_gift_1', 5.2, 7.8, 0xff6b9d, 0xffe066],
+      ['ch1_gift_2', -6.8, -2.5, 0x56c8ff, 0xffffff],
+    ];
+    gifts.forEach(([id, gx, gz, col, rib]) => {
+      const gbox = createGiftBox(col, rib);
+      gbox.position.set(gx, 0, gz);
+      group.add(gbox);
+      interactables.push({
+        id,
+        type: 'gift',
+        position: new THREE.Vector3(gx, 0, gz),
+        radius: 1.85,
+        label: "E — Sovg'ani ochish",
+        onSync: (p) => {
+          gbox.visible = !p.switches[id];
+        },
+      });
+    });
 
     // Cooperative Snowman Builder spot
     const snowman = createSnowmanMesh();
     snowman.root.position.set(-5.2, 0, 7.6);
     group.add(snowman.root);
+    colliders.push({ kind: 'circle', x: -5.2, z: 7.6, radius: 0.72, maxY: 2.8 });
     interactables.push({
       id: 'ch1_snowman',
       type: 'snowman',
       position: new THREE.Vector3(-5.2, 0, 7.6),
       radius: 2.4,
-      label: 'Build Snowman (E)',
+      label: 'E — Qor odam yasash',
       onSync: (p) => snowman.setStage(p.snowmanStage),
     });
 
@@ -311,12 +416,13 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     const crystal = createLanternPost(false);
     crystal.group.position.set(0, 0, -5.8);
     group.add(crystal.group);
+    colliders.push({ kind: 'circle', x: 0, z: -5.8, radius: 0.35, maxY: 3.5 });
     interactables.push({
       id: 'ch1_crystal',
       type: 'switch',
       position: new THREE.Vector3(0, 0, -5.8),
       radius: 2.4,
-      label: 'Awaken First Crystal (E)',
+      label: "E — Kristalni yoqish",
       onSync: (p) => crystal.setLit(Boolean(p.switches['ch1_crystal'])),
     });
 
@@ -324,24 +430,25 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     const portal = createPortalArch(0x7ef5ff);
     portal.group.position.set(0, 0, -16.5);
     group.add(portal.group);
+    colliders.push({ kind: 'circle', x: -2.6, z: -16.5, radius: 0.5, maxY: 3.5 });
+    colliders.push({ kind: 'circle', x: 2.6, z: -16.5, radius: 0.5, maxY: 3.5 });
     interactables.push({
       id: 'ch1_portal',
       type: 'portal',
       position: new THREE.Vector3(0, 0, -16.5),
       radius: 2.8,
-      label: 'Enter Frozen River (E)',
+      label: 'E — Muzlagan daryoga kirish',
       onSync: (p) => portal.setActive(p.chapterComplete),
     });
   }
 
   // =========================================================================
-  // CHAPTER 2: THE FROZEN RIVER
+  // CHAPTER 2: THE FROZEN RIVER (Animated 3D river water!)
   // =========================================================================
   if (chapterId === 2) {
     bounds = { minX: -18, maxX: 18, minZ: -24, maxZ: 26 };
     group.add(makeMountainsRing(14, 48, 0x355375, 0xe6f4ff));
 
-    // South bank & North bank
     const southBank = new THREE.Mesh(new THREE.BoxGeometry(36, 1.2, 22), snowGroundMat);
     southBank.position.set(0, -0.6, 15);
     southBank.receiveShadow = true;
@@ -352,10 +459,16 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     platforms.push({ minX: -18, maxX: 18, minZ: 4, maxZ: 26, topY: 0 });
     platforms.push({ minX: -18, maxX: 18, minZ: -26, maxZ: -4, topY: 0 });
 
-    // Transparent frozen river underneath
-    const river = new THREE.Mesh(new THREE.BoxGeometry(52, 0.3, 9), iceMat);
-    river.position.set(0, -0.55, 0);
-    group.add(river);
+    // Animated translucent river beneath bridge
+    const riverWater = createAnimatedWater(56, 10, {
+      colorDeep: 0x0c3468,
+      colorShallow: 0x4cc4f0,
+      opacity: 0.84,
+      waveHeight: 0.14,
+    });
+    riverWater.mesh.position.set(0, -0.52, 0);
+    group.add(riverWater.mesh);
+    updaters.push((elapsed) => riverWater.update(elapsed));
 
     // Raiseable Bridge
     const bridge = new THREE.Mesh(
@@ -370,7 +483,6 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     const bridgePlatform: PlatformBox = { minX: -2.9, maxX: 2.9, minZ: -4.4, maxZ: 4.4, topY: -5 };
     platforms.push(bridgePlatform);
 
-    // Two Pressure Plates on south bank
     const makePlate = (id: string, x: number, z: number) => {
       const mat = new THREE.MeshStandardMaterial({ color: 0x5c6b80, emissive: 0x000000, emissiveIntensity: 0 });
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.16, 18), mat);
@@ -381,7 +493,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
         type: 'plate',
         position: new THREE.Vector3(x, 0, z),
         radius: 1.4,
-        label: 'Stand on Plate',
+        label: 'Plitka ustiga chiqing',
         onSync: (p) => {
           const on = Boolean(p.plates[id] || p.switches['ch2_bridge_locked']);
           mat.color.setHex(on ? 0x62f5c8 : 0x5c6b80);
@@ -393,7 +505,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     makePlate('ch2_plate_a', -5.5, 9.5);
     makePlate('ch2_plate_b', 5.5, 9.5);
 
-    // Pushable ice block (can rest on plate A for solo or fun coop)
+    // Pushable ice block
     const block = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), iceMat);
     block.position.set(-4.5, 0.65, 12.5);
     block.castShadow = true;
@@ -406,20 +518,26 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     group.add(fall);
 
     for (let i = 0; i < 12; i++) {
-      const t = createSnowPineTree(0.95 + (i % 3) * 0.2);
-      t.position.set(i < 6 ? -13 + (i % 3) * 3 : 7 + (i % 3) * 3, 0, i % 2 === 0 ? 18 : -16);
+      const tx = i < 6 ? -13 + (i % 3) * 3 : 7 + (i % 3) * 3;
+      const tz = i % 2 === 0 ? 18 : -16;
+      const sc = 0.95 + (i % 3) * 0.2;
+      const t = createSnowPineTree(sc);
+      t.position.set(tx, 0, tz);
       group.add(t);
+      colliders.push({ kind: 'circle', x: tx, z: tz, radius: 0.42 * sc, maxY: 5 });
     }
 
     const portal = createPortalArch(0x7effd4);
     portal.group.position.set(0, 0, -20);
     group.add(portal.group);
+    colliders.push({ kind: 'circle', x: -2.6, z: -20, radius: 0.5, maxY: 3.5 });
+    colliders.push({ kind: 'circle', x: 2.6, z: -20, radius: 0.5, maxY: 3.5 });
     interactables.push({
       id: 'ch2_portal',
       type: 'portal',
       position: new THREE.Vector3(0, 0, -20),
       radius: 2.8,
-      label: 'Enter Mysterious Forest (E)',
+      label: "E — Sirli o'rmonga kirish",
       onSync: (p) => {
         const open = Boolean(p.switches['ch2_bridge_locked'] || p.chapterComplete);
         bridge.position.y = THREE.MathUtils.lerp(bridge.position.y, open ? -0.1 : -2.1, 0.14);
@@ -434,7 +552,10 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
   // =========================================================================
   if (chapterId === 3) {
     bounds = { minX: -22, maxX: 22, minZ: -22, maxZ: 24 };
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 36), new THREE.MeshStandardMaterial({ color: 0xc2d4ec, map: textures.snowMap, roughness: 0.9 }));
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(30, 36),
+      new THREE.MeshStandardMaterial({ color: 0xc2d4ec, map: textures.snowMap, roughness: 0.9 })
+    );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     group.add(ground);
@@ -444,8 +565,8 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     // Glowing mushrooms
     const mushColors = [0x6cf5d9, 0xa385ff, 0xff85c0];
     for (let i = 0; i < 20; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const d = 5 + Math.random() * 14;
+      const a = (i / 20) * Math.PI * 2 + 0.3;
+      const d = 6 + (i % 4) * 3.1;
       const m = new THREE.Group();
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.55, 8), new THREE.MeshStandardMaterial({ color: 0xe6e8f2 }));
       stem.position.y = 0.27;
@@ -457,20 +578,24 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       cap.position.y = 0.52;
       m.add(stem, cap);
       m.position.set(Math.cos(a) * d, 0, Math.sin(a) * d);
-      m.scale.setScalar(0.8 + Math.random() * 0.7);
+      m.scale.setScalar(0.8 + (i % 3) * 0.22);
       group.add(m);
     }
 
-    // Pine forest ring
+    // Pine forest ring with trunk colliders
     for (let i = 0; i < 22; i++) {
       const a = (i / 22) * Math.PI * 2;
       const dist = 16 + (i % 3) * 2.5;
-      const t = createSnowPineTree(1.25 + (i % 2) * 0.35, 0x1c4548);
-      t.position.set(Math.cos(a) * dist, 0, Math.sin(a) * dist);
+      const tx = Math.cos(a) * dist;
+      const tz = Math.sin(a) * dist;
+      const sc = 1.25 + (i % 2) * 0.35;
+      const t = createSnowPineTree(sc, 0x1c4548);
+      t.position.set(tx, 0, tz);
       group.add(t);
+      colliders.push({ kind: 'circle', x: tx, z: tz, radius: 0.44 * sc, maxY: 5 });
     }
 
-    // 3 Lost Lanterns to light
+    // 3 Lost Lanterns
     const lanternPositions: Array<[string, number, number]> = [
       ['ch3_lantern_1', -10, 6],
       ['ch3_lantern_2', 10, 2],
@@ -480,12 +605,13 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       const lp = createLanternPost(false);
       lp.group.position.set(x, 0, z);
       group.add(lp.group);
+      colliders.push({ kind: 'circle', x, z, radius: 0.35, maxY: 3.5 });
       interactables.push({
         id,
         type: 'switch',
         position: new THREE.Vector3(x, 0, z),
         radius: 2.5,
-        label: 'Light Lost Lantern (E)',
+        label: 'E — Chiroqni yoqish',
         onSync: (p) => lp.setLit(Boolean(p.switches[id])),
       });
     });
@@ -493,12 +619,14 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     const portal = createPortalArch(0xc792ff);
     portal.group.position.set(0, 0, -18.5);
     group.add(portal.group);
+    colliders.push({ kind: 'circle', x: -2.6, z: -18.5, radius: 0.5, maxY: 3.5 });
+    colliders.push({ kind: 'circle', x: 2.6, z: -18.5, radius: 0.5, maxY: 3.5 });
     interactables.push({
       id: 'ch3_portal',
       type: 'portal',
       position: new THREE.Vector3(0, 0, -18.5),
       radius: 2.8,
-      label: 'Ascend Ice Mountain (E)',
+      label: "E — Muz tog'iga chiqish",
       onSync: (p) => portal.setActive(p.chapterComplete),
     });
   }
@@ -510,7 +638,6 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     bounds = { minX: -14, maxX: 14, minZ: -20, maxZ: 28 };
     group.add(makeMountainsRing(16, 48, 0x45587c, 0xf2f7ff));
 
-    // Rising ice & snow terraces
     const steps: PlatformBox[] = [
       { minX: -12, maxX: 12, minZ: 14, maxZ: 26, topY: 0 },
       { minX: -10, maxX: 2, minZ: 5, maxZ: 14, topY: 1.8, isIce: true },
@@ -545,7 +672,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
         type: 'switch',
         position: new THREE.Vector3(5, 3.6, 1),
         radius: 2.4,
-        label: 'Ignite Anchor 1 (E)',
+        label: 'E — 1-mayoqni yoqish',
         onSync: (p) => a1.setLit(Boolean(p.switches['ch4_anchor_1'])),
       },
       {
@@ -553,7 +680,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
         type: 'switch',
         position: new THREE.Vector3(-5, 5.2, -7),
         radius: 2.4,
-        label: 'Ignite Anchor 2 (E)',
+        label: 'E — 2-mayoqni yoqish',
         onSync: (p) => a2.setLit(Boolean(p.switches['ch4_anchor_2'])),
       }
     );
@@ -566,32 +693,28 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       type: 'portal',
       position: new THREE.Vector3(0, 6.4, -17.5),
       radius: 2.8,
-      label: 'Enter Starlight Ocean (E)',
+      label: 'E — Yulduzli okeanga kirish',
       onSync: (p) => portal.setActive(p.chapterComplete),
     });
   }
 
   // =========================================================================
-  // CHAPTER 5: THE STARLIGHT OCEAN
+  // CHAPTER 5: THE STARLIGHT OCEAN (Animated 3D ocean waves!)
   // =========================================================================
   if (chapterId === 5) {
     bounds = { minX: -28, maxX: 28, minZ: -30, maxZ: 28 };
-    // Glowing starlight ocean shader plane
-    const seaGeo = new THREE.PlaneGeometry(140, 140, 24, 24);
-    const seaMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1f4d,
-      emissive: 0x163f80,
-      emissiveIntensity: 0.45,
-      roughness: 0.12,
-      metalness: 0.72,
+    const ocean = createAnimatedWater(140, 140, {
+      colorDeep: 0x0a1c48,
+      colorShallow: 0x2d7bd6,
+      opacity: 0.9,
+      waveHeight: 0.22,
     });
-    const sea = new THREE.Mesh(seaGeo, seaMat);
-    sea.rotation.x = -Math.PI / 2;
-    sea.position.y = -0.15;
-    group.add(sea);
+    ocean.mesh.position.y = -0.18;
+    group.add(ocean.mesh);
+    updaters.push((elapsed) => ocean.update(elapsed));
+
     platforms.push({ minX: -30, maxX: 30, minZ: -32, maxZ: 30, topY: 0, isIce: true });
 
-    // 4 snow/ice islands
     const islands: Array<[number, number, number]> = [
       [0, 22, 6.0],
       [-16, 4, 5.2],
@@ -599,13 +722,13 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       [0, -22, 7.0],
     ];
     islands.forEach(([x, z, r]) => {
-      const isl = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 1.4, 1.0, 18), snowGroundMat);
+      const isl = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 1.4, 1.0, 20), snowGroundMat);
       isl.position.set(x, -0.05, z);
       isl.receiveShadow = true;
       group.add(isl);
     });
 
-    // Cooperative little wooden boat
+    // Cooperative wooden boat
     boatMesh = new THREE.Group();
     const hull = new THREE.Mesh(
       new THREE.BoxGeometry(2.2, 0.55, 3.8),
@@ -642,7 +765,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
         type: 'switch',
         position: new THREE.Vector3(x as number, 0.45, z as number),
         radius: 3.0,
-        label: 'Light Star Beacon (E)',
+        label: 'E — Yulduz mayoqni yoqish',
         onSync: (p) => (lp as ReturnType<typeof createLanternPost>).setLit(Boolean(p.switches[id as string])),
       });
     });
@@ -655,7 +778,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       type: 'portal',
       position: new THREE.Vector3(0, 0.45, -25.5),
       radius: 3.0,
-      label: 'Reach the Heartlight Summit (E)',
+      label: "E — Yurak nuri cho'qqisiga chiqish",
       onSync: (p) => portal.setActive(p.chapterComplete),
     });
   }
@@ -672,10 +795,13 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     platforms.push({ minX: -18, maxX: 18, minZ: -18, maxZ: 20, topY: 0 });
     group.add(makeMountainsRing(18, 52, 0x24335e, 0xd9ecff));
 
-    // Majestic Heartlight Crystal
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 0.9, 12), new THREE.MeshStandardMaterial({ map: textures.stoneMap, roughness: 0.65 }));
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.6, 3.2, 0.9, 12),
+      new THREE.MeshStandardMaterial({ map: textures.stoneMap, roughness: 0.65 })
+    );
     pedestal.position.set(0, 0.45, 0);
     group.add(pedestal);
+    colliders.push({ kind: 'circle', x: 0, z: 0, radius: 2.3, maxY: 2 });
 
     const crystalMat = new THREE.MeshStandardMaterial({
       color: 0xff8ec8,
@@ -694,7 +820,6 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     heartLight.position.set(0, 3.8, 0);
     group.add(heartLight);
 
-    // Floating heartlight ring
     const halo = new THREE.Mesh(
       new THREE.TorusGeometry(2.8, 0.08, 10, 48),
       new THREE.MeshBasicMaterial({ color: 0xffe4f3, transparent: true, opacity: 0.65 })
@@ -716,7 +841,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       type: 'heartlight',
       position: new THREE.Vector3(0, 0, 0),
       radius: 4.5,
-      label: 'Hold E Together to Restore the Lights',
+      label: 'Ikkalangiz E tugmasini bosib turing',
       onSync: (p) => {
         const prog = p.heartlightProgress;
         aurora.setStrength(0.55 + prog * 1.45);
@@ -728,7 +853,7 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     });
   }
 
-  // Spawn collectibles for this chapter
+  // Spawn collectibles
   COLLECTIBLES.filter((c) => c.chapterId === chapterId).forEach((c) => {
     const mesh = createCollectibleMesh(c.type);
     mesh.position.set(c.position.x, c.position.y, c.position.z);
@@ -736,7 +861,6 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     collectibleMeshes.set(c.id, mesh);
   });
 
-  // Gentle ambient floating animation for collectibles
   updaters.push((elapsed) => {
     let idx = 0;
     collectibleMeshes.forEach((m) => {
@@ -753,6 +877,8 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
     group,
     aurora,
     platforms,
+    colliders,
+    doors,
     bounds,
     collectibleMeshes,
     interactables,
