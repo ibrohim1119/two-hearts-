@@ -584,6 +584,9 @@ export class TwoHeartsGame {
     if (this.mode === 'menu' || this.mode === 'lobby') {
       this.localRig.root.visible = true;
       this.remoteRig.root.visible = true;
+      const showTags = this.mode === 'lobby';
+      if (this.localRig.nameTag) this.localRig.nameTag.visible = showTags;
+      if (this.remoteRig.nameTag) this.remoteRig.nameTag.visible = showTags;
       this.localRig.root.position.set(-1.05, 0, 11.4);
       this.localRig.root.rotation.y = 0.42;
       this.remoteRig.root.position.set(1.05, 0, 11.4);
@@ -599,6 +602,9 @@ export class TwoHeartsGame {
       this.renderer.render(this.scene, this.camera);
       return;
     }
+
+    if (this.localRig.nameTag) this.localRig.nameTag.visible = true;
+    if (this.remoteRig.nameTag) this.remoteRig.nameTag.visible = true;
 
     if (this.mode === 'ending') {
       this.localRig.root.position.set(-0.9, 0, 4.0);

@@ -5,8 +5,28 @@ import { TwoHeartsGame } from './game/Game';
 const gameRoot = document.getElementById('game-root')!;
 const uiRoot = document.getElementById('ui-root')!;
 
+// Crisp inline SVG icon set
+const ICONS = {
+  users: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  play: `<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>`,
+  settings: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  info: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`,
+  plus: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
+  key: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
+  home: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+  sparkles: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 19l-1.9-6.4L4 10.7l6.1-1.9L12 3z"/></svg>`,
+  menu: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>`,
+  heart: `<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+  copy: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  close: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+  camera: `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+};
+
 let selectedRole: PenguinRole = 'male';
-let activeModal: 'none' | 'settings' | 'pause' | 'chapters' | 'cosmetics' | 'house' | 'credits' | 'memory' = 'none';
+let playerName = '';
+let joinExpanded = false;
+let joinCodeDraft = '';
+let activeModal: 'none' | 'multiplayer' | 'settings' | 'pause' | 'chapters' | 'cosmetics' | 'house' | 'credits' | 'memory' = 'none';
 let memoryData = { title: '', text: '' };
 let onlineStatus = false;
 let currentPrompt: string | null = null;
@@ -20,28 +40,23 @@ uiRoot.innerHTML = `
       <div class="brand-sub">A Journey Together</div>
     </div>
 
-    <div class="menu-card">
-      <input id="player-name" class="input" maxlength="18" placeholder="Your penguin's name (e.g. Pip or Lumi)" />
-      <div class="role-toggle">
-        <button id="role-male" class="role-btn male active">Male Penguin (Blue Scarf)</button>
-        <button id="role-female" class="role-btn female">Female Penguin (Pink Scarf)</button>
-      </div>
-      <div class="menu-row">
-        <button id="btn-create-room" class="btn btn-primary">Create Room</button>
-        <button id="btn-open-join" class="btn btn-soft">Join Room</button>
-      </div>
-      <div id="join-row" class="hidden" style="display:flex; gap:8px;">
-        <input id="room-code-input" class="input" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase; letter-spacing:0.18em; text-align:center;" />
-        <button id="btn-join-room" class="btn btn-primary" style="flex-shrink:0;">Join</button>
-      </div>
-      <button id="btn-solo-explore" class="btn">Explore Solo (All Chapters)</button>
-      <div class="menu-row">
-        <button id="btn-menu-settings" class="btn btn-small">Settings</button>
-        <button id="btn-menu-credits" class="btn btn-small">Credits</button>
-      </div>
-      <div style="text-align:center; font-size:0.75rem; color:rgba(220,234,255,0.68);" id="server-status">
-        <span class="status-dot dot-offline"></span>Connecting to multiplayer server...
-      </div>
+    <div class="menu-dock" role="navigation" aria-label="Main Menu">
+      <button id="btn-open-multiplayer" class="dock-btn dock-btn-primary">
+        ${ICONS.users}
+        <span>Multiplayer</span>
+        <span class="status-dot dot-offline dock-dot" id="dock-net-dot" title="Server status"></span>
+      </button>
+      <button id="btn-solo-explore" class="dock-btn dock-btn-solo">
+        ${ICONS.play}
+        <span>Solo Mode</span>
+      </button>
+      <button id="btn-menu-settings" class="dock-btn dock-btn-icon" title="Settings" aria-label="Settings">
+        ${ICONS.settings}
+        <span class="dock-label-desktop">Settings</span>
+      </button>
+      <button id="btn-menu-credits" class="dock-btn dock-btn-icon" title="Credits" aria-label="Credits">
+        ${ICONS.info}
+      </button>
     </div>
   </div>
 
@@ -52,10 +67,10 @@ uiRoot.innerHTML = `
     </div>
     <div class="menu-card">
       <div class="code-pill" id="lobby-code">------</div>
-      <button id="btn-copy-invite" class="btn btn-soft">Copy Invitation Code & Link</button>
+      <button id="btn-copy-invite" class="btn btn-soft">${ICONS.copy}<span>Copy Invitation Code & Link</span></button>
       <div id="lobby-players" style="display:flex; flex-direction:column; gap:8px;"></div>
       <div class="menu-row">
-        <button id="btn-lobby-start" class="btn btn-primary">Start Journey</button>
+        <button id="btn-lobby-start" class="btn btn-primary">${ICONS.play}<span>Start Journey</span></button>
         <button id="btn-lobby-leave" class="btn">Leave</button>
       </div>
     </div>
@@ -69,13 +84,13 @@ uiRoot.innerHTML = `
         <div class="objective-text" id="hud-objective">Explore the village together.</div>
       </div>
       <div class="hud-actions">
-        <div class="hud-pill" style="padding:8px 12px; font-size:0.86rem; font-weight:700;">
+        <div class="hud-pill" style="padding:8px 12px; font-size:0.86rem; font-weight:700; display:flex; align-items:center;">
           <span class="status-dot dot-online" id="hud-net-dot"></span>
           <span id="hud-collect-count">0</span> ★
         </div>
-        <button class="icon-btn" id="btn-hud-house" title="Our Cozy Cabin">🏠</button>
-        <button class="icon-btn" id="btn-hud-cosmetics" title="Style & Cosmetics">🎀</button>
-        <button class="icon-btn" id="btn-hud-pause" title="Pause (ESC)">☰</button>
+        <button class="icon-btn" id="btn-hud-house" title="Our Cozy Cabin" aria-label="Our Cozy Cabin">${ICONS.home}</button>
+        <button class="icon-btn" id="btn-hud-cosmetics" title="Style & Cosmetics" aria-label="Style & Cosmetics">${ICONS.sparkles}</button>
+        <button class="icon-btn" id="btn-hud-pause" title="Pause (ESC)" aria-label="Pause">${ICONS.menu}</button>
       </div>
     </div>
 
@@ -101,7 +116,7 @@ uiRoot.innerHTML = `
         <button class="touch-btn" id="t-jump">JUMP</button>
         <button class="touch-btn" id="t-act">ACT</button>
         <button class="touch-btn" id="t-run">RUN</button>
-        <button class="touch-btn" id="t-cam">📷</button>
+        <button class="touch-btn" id="t-cam" aria-label="Take Photo">${ICONS.camera}</button>
       </div>
     </div>
   </div>
@@ -111,7 +126,7 @@ uiRoot.innerHTML = `
     <div class="ending-sub">TWO HEARTS • THE LIGHT THAT CONNECTS US</div>
     <div style="font-size:1rem; letter-spacing:0.3em; color:rgba(255,255,255,0.72);">THE END</div>
     <div style="display:flex; gap:10px; margin-top:14px;">
-      <button class="btn btn-primary" id="btn-end-photo">Save Photo</button>
+      <button class="btn btn-primary" id="btn-end-photo">${ICONS.camera}<span>Save Photo</span></button>
       <button class="btn" id="btn-end-menu">Return to Menu</button>
     </div>
   </div>
@@ -127,6 +142,19 @@ function showToast(msg: string, tone: 'info' | 'love' | 'warn' = 'info'): void {
   el.textContent = msg;
   toastWrap.appendChild(el);
   setTimeout(() => el.remove(), 3400);
+}
+
+function updateServerStatusUI(): void {
+  const st = document.getElementById('server-status');
+  if (st) {
+    st.innerHTML = onlineStatus
+      ? '<span class="status-dot dot-online"></span>Multiplayer server connected'
+      : '<span class="status-dot dot-offline"></span>Offline (Solo mode available)';
+  }
+  const hudDot = document.getElementById('hud-net-dot');
+  if (hudDot) hudDot.className = `status-dot ${onlineStatus ? 'dot-online' : 'dot-offline'}`;
+  const dockDot = document.getElementById('dock-net-dot');
+  if (dockDot) dockDot.className = `status-dot dock-dot ${onlineStatus ? 'dot-online' : 'dot-offline'}`;
 }
 
 const game = new TwoHeartsGame(gameRoot, {
@@ -150,14 +178,7 @@ const game = new TwoHeartsGame(gameRoot, {
   },
   onConnectionChange: (online) => {
     onlineStatus = online;
-    const st = document.getElementById('server-status');
-    if (st) {
-      st.innerHTML = online
-        ? '<span class="status-dot dot-online"></span>Multiplayer server connected'
-        : '<span class="status-dot dot-offline"></span>Offline (Solo mode available)';
-    }
-    const dot = document.getElementById('hud-net-dot');
-    if (dot) dot.className = `status-dot ${online ? 'dot-online' : 'dot-offline'}`;
+    updateServerStatusUI();
   },
   onEnding: () => {
     document.getElementById('hud-screen')!.classList.add('hidden');
@@ -221,10 +242,42 @@ function renderModal(): void {
   }
 
   let body = '';
-  if (activeModal === 'settings') {
+  if (activeModal === 'multiplayer') {
+    body = `
+      <h2>
+        <span class="modal-title-wrap">${ICONS.users}<span>Multiplayer</span></span>
+        <button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button>
+      </h2>
+      <input id="player-name" class="input" maxlength="18" placeholder="Your penguin's name (e.g. Pip or Lumi)" value="${playerName.replace(/"/g, '&quot;')}" />
+      <div class="role-toggle">
+        <button id="role-male" class="role-btn male ${selectedRole === 'male' ? 'active' : ''}">
+          <span class="scarf-dot scarf-blue"></span>
+          <span>Male (Blue Scarf)</span>
+        </button>
+        <button id="role-female" class="role-btn female ${selectedRole === 'female' ? 'active' : ''}">
+          <span class="scarf-dot scarf-pink"></span>
+          <span>Female (Pink Scarf)</span>
+        </button>
+      </div>
+      <div class="menu-row">
+        <button id="btn-create-room" class="btn btn-primary">${ICONS.plus}<span>Create Room</span></button>
+        <button id="btn-open-join" class="btn btn-soft">${ICONS.key}<span>Join Room</span></button>
+      </div>
+      <div id="join-row" class="${joinExpanded ? '' : 'hidden'}" style="display:flex; gap:8px;">
+        <input id="room-code-input" class="input" maxlength="6" placeholder="ROOM CODE" value="${joinCodeDraft.replace(/"/g, '&quot;')}" style="text-transform:uppercase; letter-spacing:0.18em; text-align:center;" />
+        <button id="btn-join-room" class="btn btn-primary" style="flex-shrink:0;">Join</button>
+      </div>
+      <div class="server-status-line" id="server-status">
+        <span class="status-dot ${onlineStatus ? 'dot-online' : 'dot-offline'}"></span>${onlineStatus ? 'Multiplayer server connected' : 'Offline (Solo mode available)'}
+      </div>
+    `;
+  } else if (activeModal === 'settings') {
     const vols = game.audio.getVolumes();
     body = `
-      <h2>Settings <button class="btn btn-small" id="m-close">Close</button></h2>
+      <h2>
+        <span class="modal-title-wrap">${ICONS.settings}<span>Settings</span></span>
+        <button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button>
+      </h2>
       <div style="font-size:0.84rem; color:var(--text-soft);">Graphics Preset</div>
       <div class="menu-row" style="grid-template-columns:1fr 1fr 1fr;">
         ${(['low', 'medium', 'high'] as GraphicsPreset[])
@@ -240,15 +293,15 @@ function renderModal(): void {
     body = `
       <h2>Paused <button class="btn btn-small" id="m-close">Resume</button></h2>
       <button class="btn btn-primary" id="p-chapters">Select Chapter (1–6 & Cabin)</button>
-      <button class="btn btn-soft" id="p-house">Visit Shared Cozy Cabin</button>
-      <button class="btn" id="p-settings">Settings</button>
-      <button class="btn" id="p-photo">Take Photograph</button>
+      <button class="btn btn-soft" id="p-house">${ICONS.home}<span>Visit Shared Cozy Cabin</span></button>
+      <button class="btn" id="p-settings">${ICONS.settings}<span>Settings</span></button>
+      <button class="btn" id="p-photo">${ICONS.camera}<span>Take Photograph</span></button>
       <button class="btn" id="p-menu">Return to Main Menu</button>
     `;
   } else if (activeModal === 'chapters') {
     const ids: ChapterId[] = [0, 1, 2, 3, 4, 5, 6];
     body = `
-      <h2>Chapters <button class="btn btn-small" id="m-close">Close</button></h2>
+      <h2>Chapters <button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button></h2>
       <div class="grid-2">
         ${ids
           .map(
@@ -263,7 +316,7 @@ function renderModal(): void {
     const me = game.currentRoom?.players[game.network.playerId];
     const loadout = me?.cosmetics || { scarfId: 'scarf_blue', hatId: 'hat_none', accessoryId: 'acc_none' };
     body = `
-      <h2>Style & Scarves <button class="btn btn-small" id="m-close">Done</button></h2>
+      <h2><span class="modal-title-wrap">${ICONS.sparkles}<span>Style & Scarves</span></span><button class="btn btn-small" id="m-close">Done</button></h2>
       <div style="font-size:0.82rem; color:var(--text-soft);">Collectibles found: ${game.currentRoom?.collectibles.length || 0} ★</div>
       <div class="grid-2">
         ${COSMETICS.map(
@@ -276,7 +329,7 @@ function renderModal(): void {
     `;
   } else if (activeModal === 'house') {
     body = `
-      <h2>Our Cozy Cabin <button class="btn btn-small" id="m-close">Close</button></h2>
+      <h2><span class="modal-title-wrap">${ICONS.home}<span>Our Cozy Cabin</span></span><button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button></h2>
       <button class="btn btn-primary" id="h-visit">Enter Cozy Cabin</button>
       <div style="font-size:0.82rem; color:var(--text-soft);">Place a decoration near you inside the cabin:</div>
       <div class="grid-2">
@@ -287,13 +340,13 @@ function renderModal(): void {
     `;
   } else if (activeModal === 'memory') {
     body = `
-      <h2>Memory Found ✨ <button class="btn btn-small" id="m-close">Close</button></h2>
+      <h2><span class="modal-title-wrap">${ICONS.heart}<span>Memory Found</span></span><button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button></h2>
       <div style="font-weight:700; color:var(--accent-pink);">${memoryData.title}</div>
       <p style="line-height:1.6; color:var(--text-soft);">“${memoryData.text}”</p>
     `;
   } else if (activeModal === 'credits') {
     body = `
-      <h2>Credits <button class="btn btn-small" id="m-close">Close</button></h2>
+      <h2><span class="modal-title-wrap">${ICONS.info}<span>Credits</span></span><button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button></h2>
       <p style="line-height:1.6; color:var(--text-soft);">
         <strong>TWO HEARTS: A JOURNEY TOGETHER</strong><br/>
         Built with Three.js, TypeScript, Vite, Express & Socket.IO.<br/>
@@ -303,12 +356,97 @@ function renderModal(): void {
     `;
   }
 
-  root.innerHTML = `<div class="modal-backdrop"><div class="modal-panel">${body}</div></div>`;
+  root.innerHTML = `<div class="modal-backdrop" id="modal-backdrop"><div class="modal-panel">${body}</div></div>`;
+
+  // Close when clicking dimmed backdrop outside panel
+  root.querySelector('#modal-backdrop')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget && activeModal !== 'memory') {
+      activeModal = 'none';
+      renderModal();
+    }
+  });
 
   root.querySelector('#m-close')?.addEventListener('click', () => {
     activeModal = 'none';
     renderModal();
   });
+
+  // Multiplayer Modal bindings
+  const nameInput = root.querySelector('#player-name') as HTMLInputElement | null;
+  if (nameInput) {
+    nameInput.addEventListener('input', () => {
+      playerName = nameInput.value;
+    });
+  }
+  const codeInput = root.querySelector('#room-code-input') as HTMLInputElement | null;
+  if (codeInput) {
+    codeInput.addEventListener('input', () => {
+      joinCodeDraft = codeInput.value.toUpperCase();
+    });
+  }
+
+  root.querySelector('#role-male')?.addEventListener('click', () => {
+    selectedRole = 'male';
+    root.querySelector('#role-male')?.classList.add('active');
+    root.querySelector('#role-female')?.classList.remove('active');
+  });
+  root.querySelector('#role-female')?.addEventListener('click', () => {
+    selectedRole = 'female';
+    root.querySelector('#role-female')?.classList.add('active');
+    root.querySelector('#role-male')?.classList.remove('active');
+  });
+  root.querySelector('#btn-open-join')?.addEventListener('click', () => {
+    joinExpanded = !joinExpanded;
+    root.querySelector('#join-row')?.classList.toggle('hidden', !joinExpanded);
+    if (joinExpanded) {
+      setTimeout(() => (root.querySelector('#room-code-input') as HTMLInputElement | null)?.focus(), 50);
+    }
+  });
+  root.querySelector('#btn-create-room')?.addEventListener('click', async () => {
+    game.audio.unlock();
+    if (!onlineStatus) {
+      showToast('Server offline. Try Solo Mode or wait for connection.', 'warn');
+      return;
+    }
+    try {
+      const displayName = (playerName || '').trim() || (selectedRole === 'male' ? 'Pip' : 'Lumi');
+      const res = await game.network.createRoom(displayName, selectedRole);
+      game.soloMode = false;
+      game.currentRoom = res.room;
+      game.mode = 'lobby';
+      activeModal = 'none';
+      renderModal();
+      document.getElementById('menu-screen')!.classList.add('hidden');
+      document.getElementById('lobby-screen')!.classList.remove('hidden');
+      renderRoom(res.room);
+    } catch (err) {
+      showToast((err as Error).message, 'warn');
+    }
+  });
+  root.querySelector('#btn-join-room')?.addEventListener('click', async () => {
+    game.audio.unlock();
+    const code = ((root.querySelector('#room-code-input') as HTMLInputElement | null)?.value || joinCodeDraft).trim().toUpperCase();
+    if (!code) {
+      showToast('Enter the 6-character invitation code.', 'warn');
+      return;
+    }
+    try {
+      const displayName = (playerName || '').trim() || 'Lumi';
+      const res = await game.network.joinRoom(code, displayName);
+      game.soloMode = false;
+      game.currentRoom = res.room;
+      game.mode = 'lobby';
+      activeModal = 'none';
+      renderModal();
+      document.getElementById('menu-screen')!.classList.add('hidden');
+      document.getElementById('lobby-screen')!.classList.remove('hidden');
+      renderRoom(res.room);
+    } catch (err) {
+      showToast((err as Error).message, 'warn');
+    }
+  });
+
+  // Settings Modal bindings
   root.querySelectorAll('[data-q]').forEach((b) =>
     b.addEventListener('click', () => {
       game.setQuality(b.getAttribute('data-q') as GraphicsPreset);
@@ -331,6 +469,7 @@ function renderModal(): void {
     game.camRig.sensitivity = Number((e.target as HTMLInputElement).value);
   });
 
+  // Pause Modal bindings
   root.querySelector('#p-chapters')?.addEventListener('click', () => {
     activeModal = 'chapters';
     renderModal();
@@ -358,6 +497,7 @@ function renderModal(): void {
     document.getElementById('menu-screen')!.classList.remove('hidden');
   });
 
+  // Chapters Modal bindings
   root.querySelectorAll('[data-ch]').forEach((b) =>
     b.addEventListener('click', () => {
       const ch = Number(b.getAttribute('data-ch')) as ChapterId;
@@ -373,6 +513,7 @@ function renderModal(): void {
     })
   );
 
+  // Cosmetics Modal bindings
   root.querySelectorAll('[data-cos-id]').forEach((b) =>
     b.addEventListener('click', () => {
       const slot = b.getAttribute('data-cos-slot') as 'scarf' | 'hat' | 'accessory';
@@ -392,6 +533,7 @@ function renderModal(): void {
     })
   );
 
+  // House Modal bindings
   root.querySelector('#h-visit')?.addEventListener('click', () => {
     activeModal = 'none';
     renderModal();
@@ -414,66 +556,25 @@ function renderModal(): void {
   );
 }
 
-// Wire Menu Buttons
-const nameInput = document.getElementById('player-name') as HTMLInputElement;
-document.getElementById('role-male')!.addEventListener('click', () => {
-  selectedRole = 'male';
-  document.getElementById('role-male')!.classList.add('active');
-  document.getElementById('role-female')!.classList.remove('active');
-});
-document.getElementById('role-female')!.addEventListener('click', () => {
-  selectedRole = 'female';
-  document.getElementById('role-female')!.classList.add('active');
-  document.getElementById('role-male')!.classList.remove('active');
-});
-
-document.getElementById('btn-open-join')!.addEventListener('click', () => {
-  document.getElementById('join-row')!.classList.toggle('hidden');
-});
-
-document.getElementById('btn-create-room')!.addEventListener('click', async () => {
+// Wire Main Menu Dock Buttons
+document.getElementById('btn-open-multiplayer')!.addEventListener('click', () => {
   game.audio.unlock();
-  if (!onlineStatus) {
-    showToast('Server offline. Try Explore Solo or start the backend server.', 'warn');
-    return;
-  }
-  try {
-    const res = await game.network.createRoom(nameInput.value || (selectedRole === 'male' ? 'Pip' : 'Lumi'), selectedRole);
-    game.soloMode = false;
-    game.currentRoom = res.room;
-    game.mode = 'lobby';
-    document.getElementById('menu-screen')!.classList.add('hidden');
-    document.getElementById('lobby-screen')!.classList.remove('hidden');
-    renderRoom(res.room);
-  } catch (err) {
-    showToast((err as Error).message, 'warn');
-  }
+  activeModal = 'multiplayer';
+  renderModal();
 });
-
-document.getElementById('btn-join-room')!.addEventListener('click', async () => {
-  game.audio.unlock();
-  const code = (document.getElementById('room-code-input') as HTMLInputElement).value.trim().toUpperCase();
-  if (!code) {
-    showToast('Enter the 6-character invitation code.', 'warn');
-    return;
-  }
-  try {
-    const res = await game.network.joinRoom(code, nameInput.value || 'Lumi');
-    game.soloMode = false;
-    game.currentRoom = res.room;
-    game.mode = 'lobby';
-    document.getElementById('menu-screen')!.classList.add('hidden');
-    document.getElementById('lobby-screen')!.classList.remove('hidden');
-    renderRoom(res.room);
-  } catch (err) {
-    showToast((err as Error).message, 'warn');
-  }
-});
-
 document.getElementById('btn-solo-explore')!.addEventListener('click', () => {
   game.startSoloPreview(1);
 });
+document.getElementById('btn-menu-settings')!.addEventListener('click', () => {
+  activeModal = 'settings';
+  renderModal();
+});
+document.getElementById('btn-menu-credits')!.addEventListener('click', () => {
+  activeModal = 'credits';
+  renderModal();
+});
 
+// Wire Lobby Buttons
 document.getElementById('btn-copy-invite')!.addEventListener('click', () => {
   const code = game.network.roomCode;
   const url = `${window.location.origin}?room=${code}`;
@@ -502,14 +603,7 @@ document.getElementById('btn-lobby-leave')!.addEventListener('click', () => {
   document.getElementById('menu-screen')!.classList.remove('hidden');
 });
 
-document.getElementById('btn-menu-settings')!.addEventListener('click', () => {
-  activeModal = 'settings';
-  renderModal();
-});
-document.getElementById('btn-menu-credits')!.addEventListener('click', () => {
-  activeModal = 'credits';
-  renderModal();
-});
+// Wire HUD Buttons
 document.getElementById('btn-hud-pause')!.addEventListener('click', () => {
   activeModal = 'pause';
   renderModal();
@@ -536,11 +630,13 @@ document.getElementById('btn-end-menu')!.addEventListener('click', () => {
   game.mode = 'menu';
 });
 
-// Auto-fill room code from ?room=XXXXXX invite URL
+// Auto-open Multiplayer modal & prefill code from ?room=XXXXXX invite URL
 const urlRoom = new URLSearchParams(window.location.search).get('room');
 if (urlRoom) {
-  document.getElementById('join-row')!.classList.remove('hidden');
-  (document.getElementById('room-code-input') as HTMLInputElement).value = urlRoom.toUpperCase();
+  joinCodeDraft = urlRoom.toUpperCase();
+  joinExpanded = true;
+  activeModal = 'multiplayer';
+  renderModal();
 }
 
 // Mobile Virtual Joystick & Camera Touch Controls

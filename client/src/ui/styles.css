@@ -1,7 +1,7 @@
 :root {
   --glass-bg: rgba(16, 26, 52, 0.56);
-  --glass-border: rgba(255, 255, 255, 0.18);
-  --glass-strong: rgba(14, 22, 46, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-strong: rgba(14, 22, 46, 0.86);
   --accent-pink: #ff8fb8;
   --accent-blue: #7ec8ff;
   --accent-gold: #ffe08a;
@@ -51,6 +51,13 @@ body,
   display: none !important;
 }
 
+.ui-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: block;
+}
+
 /* Main Menu */
 .menu-overlay {
   position: absolute;
@@ -59,42 +66,119 @@ body,
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: clamp(20px, 5vh, 48px) 20px;
-  background: radial-gradient(circle at 50% 42%, transparent 25%, rgba(6, 12, 30, 0.58) 100%);
+  padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 48%, transparent 34%, rgba(6, 12, 30, 0.48) 100%);
   pointer-events: auto;
 }
 
 .brand-block {
   text-align: center;
   text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
 }
 
 .brand-kicker {
-  font-size: 0.75rem;
-  letter-spacing: 0.34em;
+  font-size: 0.72rem;
+  letter-spacing: 0.32em;
   text-transform: uppercase;
   color: var(--accent-gold);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .brand-title {
-  font-size: clamp(2.1rem, 6.2vw, 4.1rem);
+  font-size: clamp(2.1rem, 6vw, 4rem);
   font-weight: 800;
   letter-spacing: 0.08em;
-  line-height: 1.05;
+  line-height: 1.04;
   background: linear-gradient(120deg, #ffffff 10%, #ffd4e6 55%, #b8e4ff 95%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .brand-sub {
-  margin-top: 8px;
-  font-size: clamp(0.95rem, 2.2vw, 1.18rem);
+  margin-top: 6px;
+  font-size: clamp(0.92rem, 2.2vw, 1.12rem);
   color: var(--text-soft);
   font-weight: 400;
   letter-spacing: 0.04em;
 }
 
+/* Clean Floating Bottom Menu Dock */
+.menu-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 22px;
+  background: rgba(12, 20, 44, 0.62);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 14px 40px rgba(4, 9, 24, 0.48);
+  max-width: min(640px, 95vw);
+}
+
+.dock-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-main);
+  font-size: 0.94rem;
+  font-weight: 600;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dock-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
+.dock-btn:active {
+  transform: scale(0.96);
+}
+
+.dock-btn-primary {
+  background: linear-gradient(135deg, #f27aa8, #6ea8f5);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 8px 22px rgba(155, 118, 224, 0.38);
+}
+
+.dock-btn-primary:hover {
+  background: linear-gradient(135deg, #ff8ab6, #7cb4ff);
+}
+
+.dock-btn-solo {
+  background: rgba(126, 200, 255, 0.16);
+  border-color: rgba(126, 200, 255, 0.36);
+}
+
+.dock-btn-solo:hover {
+  background: rgba(126, 200, 255, 0.26);
+}
+
+.dock-btn-icon {
+  min-width: 48px;
+  padding: 0 14px;
+}
+
+.dock-dot {
+  margin-right: 0 !important;
+  margin-left: 2px;
+  width: 8px;
+  height: 8px;
+}
+
+/* Lobby Card */
 .menu-card {
   width: min(440px, 94vw);
   background: var(--glass-bg);
@@ -164,10 +248,10 @@ body,
 
 .input {
   width: 100%;
-  background: rgba(8, 14, 30, 0.55);
+  background: rgba(8, 14, 30, 0.58);
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 12px;
-  padding: 11px 14px;
+  padding: 12px 14px;
   color: #fff;
   font-size: 0.95rem;
   outline: none;
@@ -185,7 +269,7 @@ body,
 }
 
 .role-btn {
-  padding: 9px 10px;
+  padding: 10px 10px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.06);
@@ -193,6 +277,12 @@ body,
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .role-btn.active.male {
@@ -205,6 +295,32 @@ body,
   background: rgba(240, 123, 165, 0.34);
   border-color: #ff9bc2;
   color: #fff;
+}
+
+.scarf-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.scarf-blue {
+  background: #64b5ff;
+  box-shadow: 0 0 8px rgba(100, 181, 255, 0.7);
+}
+
+.scarf-pink {
+  background: #ff8fb8;
+  box-shadow: 0 0 8px rgba(255, 143, 184, 0.7);
+}
+
+.server-status-line {
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgba(220, 234, 255, 0.76);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Lobby */
@@ -298,22 +414,27 @@ body,
 }
 
 .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
   background: var(--glass-bg);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--glass-border);
   color: #fff;
-  font-size: 1.05rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
 .icon-btn:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
 }
 
 /* Interact Prompt */
@@ -381,6 +502,7 @@ body,
   align-items: center;
   gap: 8px;
   pointer-events: none;
+  z-index: 40;
 }
 
 .toast {
@@ -415,6 +537,7 @@ body,
   inset: 0;
   background: rgba(6, 10, 26, 0.62);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -438,11 +561,37 @@ body,
 }
 
 .modal-panel h2 {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.modal-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .slider-row {
@@ -472,6 +621,28 @@ body,
   display: none;
 }
 
+@media (max-width: 560px) {
+  .dock-label-desktop {
+    display: none;
+  }
+  .menu-dock {
+    gap: 8px;
+    padding: 8px;
+    border-radius: 18px;
+    flex-wrap: wrap;
+  }
+  .dock-btn {
+    min-height: 46px;
+    padding: 0 14px;
+    font-size: 0.86rem;
+    border-radius: 12px;
+  }
+  .dock-btn-icon {
+    min-width: 46px;
+    padding: 0 12px;
+  }
+}
+
 @media (hover: none) and (pointer: coarse), (max-width: 780px), (max-height: 540px) {
   .mobile-controls.active {
     display: block;
@@ -485,48 +656,61 @@ body,
 /* Mobile Horizontal (Landscape) Optimization */
 @media (max-height: 540px) and (orientation: landscape) {
   .menu-overlay {
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: clamp(16px, 4vw, 36px);
-    padding: max(12px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
-    overflow-y: auto;
+    justify-content: space-between;
+    padding: max(10px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   }
   .brand-block {
-    max-width: 42vw;
-    text-align: left;
+    text-align: center;
   }
   .brand-title {
-    font-size: clamp(1.6rem, 4.4vw, 2.5rem);
+    font-size: clamp(1.6rem, 4.4vw, 2.3rem);
   }
   .brand-kicker {
-    font-size: 0.66rem;
-    margin-bottom: 4px;
+    font-size: 0.62rem;
+    margin-bottom: 2px;
   }
   .brand-sub {
-    font-size: 0.85rem;
-    margin-top: 4px;
+    font-size: 0.82rem;
+    margin-top: 2px;
+  }
+  .menu-dock {
+    padding: 7px 10px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+  .dock-btn {
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 0.84rem;
+    border-radius: 11px;
+  }
+  .dock-btn-icon {
+    min-width: 42px;
+    padding: 0 12px;
   }
   .menu-card {
-    width: min(390px, 50vw);
-    max-height: 90vh;
+    width: min(410px, 80vw);
+    max-height: 86vh;
     overflow-y: auto;
     padding: 12px 14px;
     gap: 8px;
     border-radius: 18px;
   }
   .btn {
-    padding: 8px 12px;
-    font-size: 0.82rem;
+    padding: 9px 12px;
+    font-size: 0.84rem;
     border-radius: 11px;
   }
   .input {
     padding: 8px 10px;
-    font-size: 0.84rem;
+    font-size: 0.86rem;
   }
   .role-btn {
     padding: 7px 8px;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
+    min-height: 38px;
   }
   .hud-top {
     top: max(8px, env(safe-area-inset-top));
@@ -548,9 +732,8 @@ body,
     max-width: 240px;
   }
   .icon-btn {
-    width: 34px;
-    height: 34px;
-    font-size: 0.92rem;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
   }
   .interact-prompt {

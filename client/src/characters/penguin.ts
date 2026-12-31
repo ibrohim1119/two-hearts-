@@ -1,7 +1,30 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { AnimationState, CosmeticLoadout, PenguinRole } from '@shared/types';
 import { COSMETICS } from '@shared/chapters';
 import { TextureBundle } from '../engine/textures';
+
+const gltfLoader = new GLTFLoader();
+const glbSceneCache: Partial<Record<PenguinRole, Promise<THREE.Group>>> = {};
+
+function loadPenguinGLB(role: PenguinRole): Promise<THREE.Group> {
+  const cached = glbSceneCache[role];
+  if (cached) return cached;
+  const url = role === 'female' ? '/models/pingvin_pushti.glb' : '/models/pingvin_kok.glb';
+  const promise = new Promise<THREE.Group>((resolve, reject) => {
+    gltfLoader.load(
+      url,
+      (gltf) => resolve(gltf.scene),
+      undefined,
+      (err) => {
+        delete glbSceneCache[role];
+        reject(err);
+      }
+    );
+  });
+  glbSceneCache[role] = promise;
+  return promise;
+}
 
 export interface PenguinRig {
   root: THREE.Group;
@@ -186,9 +209,51 @@ export function createPenguin(role: PenguinRole, textures: TextureBundle, name?:
   const baseScale = isFemale ? 0.94 : 1.03;
   root.scale.set(isFemale ? 0.97 : baseScale, baseScale, isFemale ? 0.97 : baseScale);
 
+  // Procedural fallback group (hidden automatically once GLB loads)
+  const proceduralGroup = new THREE.Group();
+  root.add(proceduralGroup);
+
+  // GLB character pivot (feet sit at y=0, facing +Z forward)
+  const glbPivot = new THREE.Group();
+  glbPivot.visible = false;
+  root.add(glbPivot);
+  let hasGLB = false;
+  const glbTargetScale = isFemale ? 0.48 : 0.52;
+
+  loadPenguinGLB(role)
+    .then((sourceScene) => {
+      const model = sourceScene.clone(true);
+      model.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          const hasColors = Boolean(mesh.geometry.getAttribute('color'));
+          const mat = mesh.material;
+          if (mat && !Array.isArray(mat) && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+            const std = (mat as THREE.MeshStandardMaterial).clone();
+            if (hasColors) std.vertexColors = true;
+            std.envMapIntensity = 1.05;
+            std.needsUpdate = true;
+            mesh.material = std;
+          }
+        }
+      });
+      const box = new THREE.Box3().setFromObject(model);
+      model.scale.setScalar(glbTargetScale);
+      model.position.y = -box.min.y * glbTargetScale;
+      glbPivot.add(model);
+      glbPivot.visible = true;
+      proceduralGroup.visible = false;
+      hasGLB = true;
+    })
+    .catch((err) => {
+      console.warn(`[TwoHearts] Failed to load ${role} GLB model, keeping procedural penguin:`, err);
+    });
+
   const bodyPivot = new THREE.Group();
   bodyPivot.position.y = 0.56;
-  root.add(bodyPivot);
+  proceduralGroup.add(bodyPivot);
 
   const featherColor = isFemale ? 0x2f3748 : 0x262d3a;
   const bellyColor = isFemale ? 0xfffaf3 : 0xf6f9ff;
@@ -415,7 +480,7 @@ export function createPenguin(role: PenguinRole, textures: TextureBundle, name?:
   };
   const leftFoot = makeFoot(-1);
   const rightFoot = makeFoot(1);
-  root.add(leftFoot, rightFoot);
+  proceduralGroup.add(leftFoot, rightFoot);
 
   // Chunky Double-Wrapped Knitted Scarf with Front Fold & Fringed Tassels
   const scarfMat = new THREE.MeshPhysicalMaterial({
@@ -780,6 +845,138 @@ export function createPenguin(role: PenguinRole, textures: TextureBundle, name?:
       });
       rig.accessoryGroup.rotation.z =
         Math.sin(elapsed * 3.6 + (isFemale ? 0.5 : 0)) * (0.03 + Math.min(0.08, speed * 0.012));
+
+      // Expressive whole-body animation for loaded GLB penguins (static unrigged meshes)
+      if (hasGLB) {
+        let gY = Math.sin(elapsed * 2.4 + (isFemale ? 1.1 : 0)) * 0.014;
+        let gRX = 0;
+        let gRY = Math.sin(elapsed * 0.85 + (isFemale ? 1.4 : 0)) * 0.035;
+        let gRZ = 0;
+        let gSX = 1;
+        let gSY = 1 + Math.sin(elapsed * 2.4 + (isFemale ? 1.1 : 0)) * 0.015;
+        let gSZ = 1;
+
+        switch (anim) {
+          case 'walk': {
+            const w = elapsed * 10.5;
+            gY = Math.abs(Math.sin(w)) * 0.055;
+            gRZ = Math.sin(w) * 0.13;
+            gRX = 0.07;
+            gSY = 1 + Math.abs(Math.sin(w)) * 0.03;
+            gSX = 1 - Math.abs(Math.sin(w)) * 0.02;
+            break;
+          }
+          case 'run': {
+            const w = elapsed * 16.0;
+            gY = Math.abs(Math.sin(w)) * 0.095;
+            gRZ = Math.sin(w) * 0.16;
+            gRX = 0.16;
+            gSY = 1 + Math.abs(Math.sin(w)) * 0.045;
+            gSX = 1 - Math.abs(Math.sin(w)) * 0.025;
+            break;
+          }
+          case 'jump': {
+            gY = 0.06;
+            gRX = -0.12;
+            gSY = 1.09;
+            gSX = 0.94;
+            gSZ = 0.94;
+            break;
+          }
+          case 'fall': {
+            gRX = 0.1;
+            gRZ = Math.sin(elapsed * 12) * 0.08;
+            gSY = 1.05;
+            gSX = 0.96;
+            break;
+          }
+          case 'land': {
+            gSY = 0.86;
+            gSX = 1.1;
+            gSZ = 1.1;
+            gRX = 0.08;
+            break;
+          }
+          case 'slide': {
+            gY = 0.24;
+            gRX = 1.24;
+            gRZ = Math.sin(elapsed * 4.5) * 0.08;
+            break;
+          }
+          case 'wave': {
+            gRZ = Math.sin(elapsed * 9) * 0.1;
+            gY = Math.abs(Math.sin(elapsed * 4.5)) * 0.035;
+            gRY = Math.sin(elapsed * 3) * 0.12;
+            break;
+          }
+          case 'celebrate': {
+            const b = Math.abs(Math.sin(elapsed * 10));
+            gY = b * 0.22;
+            gSY = 0.95 + b * 0.12;
+            gSX = 1.04 - b * 0.05;
+            gRZ = Math.sin(elapsed * 5) * 0.12;
+            break;
+          }
+          case 'hug': {
+            gRX = 0.15;
+            gRZ = Math.sin(elapsed * 3.8) * 0.09;
+            gSY = 0.97;
+            gSX = 1.03;
+            break;
+          }
+          case 'holdhands': {
+            gRZ = Math.sin(elapsed * 3.0) * 0.06;
+            gRY = isFemale ? 0.16 : -0.16;
+            break;
+          }
+          case 'kiss': {
+            gRX = 0.2;
+            gRZ = isFemale ? -0.12 : 0.12;
+            gSY = 0.96;
+            break;
+          }
+          case 'sit': {
+            gY = -0.05;
+            gSY = 0.86;
+            gSX = 1.08;
+            gSZ = 1.08;
+            gRX = -0.06;
+            break;
+          }
+          case 'dance': {
+            const d = elapsed * 8.0;
+            gY = Math.abs(Math.sin(d)) * 0.11;
+            gRZ = Math.sin(d * 0.5) * 0.19;
+            gRY = Math.cos(d * 0.5) * 0.28;
+            gSY = 0.96 + Math.abs(Math.sin(d)) * 0.07;
+            break;
+          }
+          case 'sad': {
+            gRX = 0.18;
+            gSY = 0.92;
+            gSX = 1.04;
+            break;
+          }
+          case 'look': {
+            gRY = Math.sin(elapsed * 2.2) * 0.45;
+            break;
+          }
+          case 'getup': {
+            gRX = THREE.MathUtils.lerp(0.8, 0, Math.min(1, t * 2.2));
+            break;
+          }
+          default:
+            break;
+        }
+
+        glbPivot.position.y = lerp(glbPivot.position.y, gY, 12);
+        glbPivot.rotation.x = lerp(glbPivot.rotation.x, gRX, 11);
+        glbPivot.rotation.y = lerp(glbPivot.rotation.y, gRY, 10);
+        glbPivot.rotation.z = lerp(glbPivot.rotation.z, gRZ, 12);
+        glbPivot.scale.x = lerp(glbPivot.scale.x, gSX, 12);
+        glbPivot.scale.y = lerp(glbPivot.scale.y, gSY, 12);
+        glbPivot.scale.z = lerp(glbPivot.scale.z, gSZ, 12);
+      }
     },
   };
 
