@@ -36,6 +36,7 @@ export interface GameUIHooks {
   onConnectionChange: (online: boolean) => void;
   onEnding: () => void;
   onMemory: (title: string, text: string) => void;
+  onBookRead?: (title: string, pages: string[]) => void;
 }
 
 export class TwoHeartsGame {
@@ -808,14 +809,35 @@ export class TwoHeartsGame {
               this.audio.playCrystalChime();
               this.hooks.onToast("Sovg'a ochildi!", 'love');
             } else if (it.type === 'bench') {
-              if (it.seatPos) {
+              // Two-player cozy bench sitting: pick an unoccupied seat so both penguins can sit side-by-side!
+              const seats = it.seatPositions && it.seatPositions.length > 0
+                ? it.seatPositions
+                : it.seatPos
+                ? [it.seatPos]
+                : [];
+              let chosenSeat = seats[0];
+              if (seats.length >= 2 && this.remoteVisible) {
+                const d0 = this.remoteRig.root.position.distanceTo(seats[0]);
+                const d1 = this.remoteRig.root.position.distanceTo(seats[1]);
+                if (d0 < 0.6 && d1 >= 0.6) {
+                  chosenSeat = seats[1];
+                } else if (d1 < 0.6 && d0 >= 0.6) {
+                  chosenSeat = seats[0];
+                } else {
+                  chosenSeat =
+                    this.localPos.distanceTo(seats[0]) <= this.localPos.distanceTo(seats[1])
+                      ? seats[0]
+                      : seats[1];
+                }
+              }
+              if (chosenSeat) {
                 const rot = it.seatRotY ?? 0;
-                this.localPos.copy(it.seatPos);
+                this.localPos.copy(chosenSeat);
                 this.localRotY = rot;
                 this.seatStandPos.set(
-                  it.seatPos.x + Math.sin(rot) * 1.15,
+                  chosenSeat.x + Math.sin(rot) * 1.15,
                   0,
-                  it.seatPos.z + Math.cos(rot) * 1.15
+                  chosenSeat.z + Math.cos(rot) * 1.15
                 );
               }
               this.localVel.set(0, 0, 0);
@@ -824,6 +846,25 @@ export class TwoHeartsGame {
               this.activeEmote = 'sit';
               this.activeEmoteTimer = 999;
               this.audio.playChirp(this.localRig.role === 'female');
+            } else if (it.type === 'fountain') {
+              it.onTrigger?.();
+              this.particles.emit('heart', new THREE.Vector3(0, 2.8, 2.5), 18, 0xff80b5);
+              this.particles.emit('sparkle', new THREE.Vector3(0, 2.4, 2.5), 14, 0xffe49e);
+              this.audio.playCrystalChime();
+              this.hooks.onToast('Yurak nuri porladi!', 'love');
+            } else if (it.type === 'wardrobe') {
+              const res = it.onTrigger?.();
+              this.audio.playDoorSound(Boolean(res?.wardrobeOpen));
+            } else if (it.type === 'lamp') {
+              const res = it.onTrigger?.();
+              this.audio.playCrystalChime();
+              this.hooks.onToast(res?.lampOn ? 'Chiroq yoqildi' : 'Chiroq o‘chirildi', 'info');
+            } else if (it.type === 'book') {
+              const res = it.onTrigger?.();
+              if (res?.bookTitle && res?.bookPages?.length) {
+                this.audio.playCrystalChime();
+                this.hooks.onBookRead?.(res.bookTitle, res.bookPages);
+              }
             } else if (it.type === 'switch') {
               this.handleLocalPuzzleInteract({ type: 'switch', targetId: it.id, active: true });
               this.particles.emit('sparkle', it.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 14, 0xffe49e);

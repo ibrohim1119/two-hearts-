@@ -144,18 +144,20 @@ export function createSnowPineTree(scale = 1, tint = 0x2c5a52): THREE.Group {
   trunk.castShadow = true;
   g.add(trunk);
 
-  for (let i = 0; i < 3; i++) {
-    const r = 1.65 - i * 0.38;
-    const h = 2.0 - i * 0.28;
-    const y = 1.8 + i * 1.15;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), leafMat);
+  for (let i = 0; i < 4; i++) {
+    const r = 1.72 - i * 0.34;
+    const h = 1.85 - i * 0.24;
+    const y = 1.65 + i * 0.96;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), leafMat);
     cone.position.y = y;
+    cone.rotation.y = i * 0.55;
     cone.castShadow = true;
     cone.receiveShadow = true;
     g.add(cone);
 
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.74, h * 0.45, 9), snowMat);
-    cap.position.y = y + h * 0.29;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.78, h * 0.44, 10), snowMat);
+    cap.position.y = y + h * 0.3;
+    cap.rotation.y = i * 0.55;
     g.add(cap);
   }
   g.scale.setScalar(scale);
@@ -456,20 +458,101 @@ export function createSnowRock(scale = 1, tint = 0x5c697d): THREE.Group {
 
 export function createVillageBench(textures: TextureBundle): THREE.Group {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: textures.woodMap, roughness: 0.8 });
+  const wood = new THREE.MeshStandardMaterial({ map: textures.woodMap, roughness: 0.78 });
   const dark = new THREE.MeshStandardMaterial({ map: textures.woodDarkMap, roughness: 0.85 });
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.58), wood);
-  seat.position.y = 0.44;
-  seat.castShadow = true;
-  const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.46, 0.1), wood);
-  back.position.set(0, 0.76, -0.24);
-  back.rotation.x = -0.15;
-  [-0.78, 0.78].forEach((x) => {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.48), dark);
-    leg.position.set(x, 0.22, 0);
-    g.add(leg);
+  const iron = new THREE.MeshStandardMaterial({ color: 0x3b4454, metalness: 0.72, roughness: 0.42 });
+  const snow = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.76 });
+
+  // Wide cozy 2-player bench seat (slatted planks for real depth)
+  [-0.16, 0, 0.16].forEach((sz) => {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.08, 0.14), wood);
+    plank.position.set(0, 0.44, sz);
+    plank.castShadow = true;
+    plank.receiveShadow = true;
+    g.add(plank);
   });
-  g.add(seat, back);
+
+  // Slatted backrest
+  [0.64, 0.82, 0.98].forEach((by, idx) => {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.12, 0.07), wood);
+    slat.position.set(0, by, -0.24 - idx * 0.03);
+    slat.rotation.x = -0.14;
+    slat.castShadow = true;
+    g.add(slat);
+  });
+
+  // Curved cast-iron end frames & armrests
+  [-1.08, 1.08].forEach((x) => {
+    const legF = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.44, 0.12), iron);
+    legF.position.set(x, 0.22, 0.18);
+    const legB = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.02, 0.12), iron);
+    legB.position.set(x, 0.51, -0.24);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.52), dark);
+    arm.position.set(x, 0.66, -0.02);
+    g.add(legF, legB, arm);
+  });
+
+  // Light dusting of snow on top edge of backrest
+  const snowStrip = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.09), snow);
+  snowStrip.position.set(-0.35, 1.05, -0.3);
+  g.add(snowStrip);
+
+  return g;
+}
+
+export function createWoodenFence(length = 4.2, textures: TextureBundle): THREE.Group {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ map: textures.woodMap, roughness: 0.85 });
+  const snow = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.78 });
+  const posts = Math.max(2, Math.round(length / 1.4) + 1);
+  for (let i = 0; i < posts; i++) {
+    const px = -length / 2 + (i / (posts - 1)) * length;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.14), wood);
+    post.position.set(px, 0.46, 0);
+    post.castShadow = true;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 5), snow);
+    cap.scale.set(1.1, 0.45, 1.1);
+    cap.position.set(px, 0.94, 0);
+    g.add(post, cap);
+  }
+  [0.34, 0.68].forEach((ry) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.09, 0.07), wood);
+    rail.position.set(0, ry, 0);
+    rail.castShadow = true;
+    g.add(rail);
+  });
+  return g;
+}
+
+export function createFootprintsTrail(points: Array<{ x: number; z: number }>): THREE.Group {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xaab8cc,
+    roughness: 0.95,
+    transparent: true,
+    opacity: 0.42,
+  });
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len = Math.hypot(dx, dz);
+    const steps = Math.max(2, Math.floor(len / 0.85));
+    const angle = Math.atan2(dx, dz);
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const side = s % 2 === 0 ? -0.14 : 0.14;
+      const px = a.x + dx * t + Math.cos(angle) * side;
+      const pz = a.z + dz * t - Math.sin(angle) * side;
+      const print = new THREE.Mesh(new THREE.CircleGeometry(0.11, 7), mat);
+      print.rotation.x = -Math.PI / 2;
+      print.rotation.z = -angle;
+      print.scale.set(0.72, 1.35, 1);
+      print.position.set(px, 0.015, pz);
+      g.add(print);
+    }
+  }
   return g;
 }
 

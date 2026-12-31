@@ -666,27 +666,33 @@ export function createPenguin(role: PenguinRole, textures: TextureBundle, name?:
 
       switch (anim) {
         case 'walk': {
-          const w = elapsed * 10.5;
-          bodyY = 0.56 + Math.abs(Math.sin(w)) * 0.055;
-          bodyRotZ = Math.sin(w) * 0.11;
+          const w = elapsed * 9.8;
+          bodyY = 0.56 + Math.abs(Math.sin(w)) * 0.05;
+          bodyRotZ = Math.sin(w) * 0.1;
           bodyRotX = 0.06;
-          lwZ = 0.35 + Math.sin(w) * 0.14;
-          rwZ = -0.35 + Math.sin(w) * 0.14;
-          lfZ = 0.08 + Math.sin(w) * 0.15;
-          rfZ = 0.08 - Math.sin(w) * 0.15;
-          lfX = Math.max(0, Math.cos(w) * 0.25);
-          rfX = Math.max(0, -Math.cos(w) * 0.25);
+          lwZ = 0.36 + Math.sin(w) * 0.16;
+          rwZ = -0.36 + Math.sin(w) * 0.16;
+          lwX = Math.sin(w) * 0.32;
+          rwX = -Math.sin(w) * 0.32;
+          lfZ = 0.08 + Math.sin(w) * 0.17;
+          rfZ = 0.08 - Math.sin(w) * 0.17;
+          lfX = Math.max(0, Math.cos(w) * 0.32);
+          rfX = Math.max(0, -Math.cos(w) * 0.32);
           break;
         }
         case 'run': {
-          const w = elapsed * 16.0;
-          bodyY = 0.56 + Math.abs(Math.sin(w)) * 0.095;
-          bodyRotZ = Math.sin(w) * 0.14;
-          bodyRotX = 0.18;
-          lwZ = 0.65 + Math.sin(w) * 0.2;
-          rwZ = -0.65 + Math.sin(w) * 0.2;
-          lfZ = 0.08 + Math.sin(w) * 0.22;
-          rfZ = 0.08 - Math.sin(w) * 0.22;
+          const w = elapsed * 14.5;
+          bodyY = 0.56 + Math.abs(Math.sin(w)) * 0.088;
+          bodyRotZ = Math.sin(w) * 0.13;
+          bodyRotX = 0.16;
+          lwZ = 0.62 + Math.sin(w) * 0.24;
+          rwZ = -0.62 + Math.sin(w) * 0.24;
+          lwX = Math.sin(w) * 0.52;
+          rwX = -Math.sin(w) * 0.52;
+          lfZ = 0.08 + Math.sin(w) * 0.24;
+          rfZ = 0.08 - Math.sin(w) * 0.24;
+          lfX = Math.max(0, Math.cos(w) * 0.45);
+          rfX = Math.max(0, -Math.cos(w) * 0.45);
           break;
         }
         case 'jump': {

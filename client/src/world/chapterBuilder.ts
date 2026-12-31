@@ -4,11 +4,13 @@ import { ChapterId, HouseDecorItem, PuzzleState } from '@shared/types';
 import { Collider } from '../engine/collision';
 import { TextureBundle } from '../engine/textures';
 import { createEnterableCottage, EnterableCottage } from './cottage';
+import { createGrandFountain, GrandFountain } from './fountain';
 import {
   AuroraHandle,
   createAnimatedWater,
   createAuroraRibbons,
   createCollectibleMesh,
+  createFootprintsTrail,
   createGiftBox,
   createLanternPost,
   createPortalArch,
@@ -18,6 +20,7 @@ import {
   createSnowRock,
   createStarfield,
   createVillageBench,
+  createWoodenFence,
 } from './skyAndProps';
 
 export interface PlatformBox {
@@ -31,13 +34,15 @@ export interface PlatformBox {
 
 export interface WorldInteractable {
   id: string;
-  type: 'plate' | 'switch' | 'snowman' | 'heartlight' | 'portal' | 'boat' | 'door' | 'gift' | 'bench';
+  type: 'plate' | 'switch' | 'snowman' | 'heartlight' | 'portal' | 'boat' | 'door' | 'gift' | 'bench' | 'fountain' | 'wardrobe' | 'lamp' | 'book';
   position: THREE.Vector3;
   radius: number;
   label: string;
   seatPos?: THREE.Vector3;
+  seatPositions?: THREE.Vector3[];
   seatRotY?: number;
   getLabel?: () => string;
+  onTrigger?: () => { bookTitle?: string; bookPages?: string[]; lampOn?: boolean; wardrobeOpen?: boolean };
   onSync?: (puzzle: PuzzleState) => void;
 }
 
@@ -329,14 +334,27 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
         getLabel: () => (c.isOpen() ? 'E — Yopish' : 'E — Ochish'),
         onSync: (p) => c.setOpen(Boolean(p.switches[hd.id])),
       });
+
+      // Register bedroom wardrobe, readable 3D book & switchable bedside lamp
+      c.subInteractables.forEach((sub) => {
+        interactables.push({
+          id: sub.id,
+          type: sub.kind,
+          position: sub.worldPos,
+          radius: sub.radius,
+          label: sub.getLabel(),
+          getLabel: sub.getLabel,
+          onTrigger: sub.trigger,
+        });
+      });
     });
 
     // Warm village lampposts around the plaza for extra cozy night detail
     [
-      [-5.6, 5.2],
-      [5.6, 5.2],
-      [-5.8, -1.8],
-      [5.8, -1.8],
+      [-6.2, 5.6],
+      [6.2, 5.6],
+      [-6.2, -1.8],
+      [6.2, -1.8],
     ].forEach(([lx, lz]) => {
       const post = createLanternPost(true);
       post.group.position.set(lx, 0, lz);
@@ -344,40 +362,79 @@ export function buildChapterWorld(chapterId: ChapterId, textures: TextureBundle,
       colliders.push({ kind: 'circle', x: lx, z: lz, radius: 0.28, maxY: 3.2 });
     });
 
-    // Frozen Fountain in center with real rim collider
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(2.6, 0.35, 10, 28),
-      new THREE.MeshStandardMaterial({ map: textures.stoneMap, roughness: 0.85 })
-    );
-    rim.rotation.x = Math.PI / 2;
-    rim.position.set(0, 0.35, 2.5);
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.25, 24), iceMat);
-    water.position.set(0, 0.25, 2.5);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.4, 8), iceMat);
-    spire.position.set(0, 1.4, 2.5);
-    group.add(rim, water, spire);
-    colliders.push({ kind: 'circle', x: 0, z: 2.5, radius: 2.75, maxY: 2.5 });
+    // Detailed Centerpiece Romantic Fountain (3 steps, carved basin, animated water, penguin sculpture & heart)
+    const grandFountain: GrandFountain = createGrandFountain(textures, { x: 0, z: 2.5 });
+    group.add(grandFountain.group);
+    colliders.push({ kind: 'circle', x: 0, z: 2.5, radius: 3.0, maxY: 2.8 });
+    updaters.push((elapsed, dt) => grandFountain.update(elapsed, dt));
+    interactables.push({
+      id: 'ch1_fountain',
+      type: 'fountain',
+      position: new THREE.Vector3(0, 0, 2.5),
+      radius: 4.5,
+      label: 'E — Yurak nurini yoqish',
+      onTrigger: () => {
+        grandFountain.triggerHeartBurst();
+        return {};
+      },
+    });
 
-    // Cozy village benches near fountain (exact seat coordinates so penguins sit ON the bench)
+    // Cozy 2-player village benches near fountain (both penguins can sit side-by-side!)
     [
-      [-3.8, 3.8, Math.PI * 0.72],
-      [3.8, 3.8, -Math.PI * 0.72],
+      [-4.8, 5.5, Math.PI * 0.72],
+      [4.8, 5.5, -Math.PI * 0.72],
     ].forEach(([bx, bz, rot], idx) => {
       const bench = createVillageBench(textures);
       bench.position.set(bx, 0, bz);
       bench.rotation.y = rot;
       group.add(bench);
-      colliders.push({ kind: 'obb', cx: bx, cz: bz, hx: 0.95, hz: 0.35, rotY: -rot, maxY: 1.2 });
+      colliders.push({ kind: 'obb', cx: bx, cz: bz, hx: 1.18, hz: 0.36, rotY: -rot, maxY: 1.2 });
+
+      const rightDir = new THREE.Vector3(Math.cos(rot), 0, -Math.sin(rot));
+      const seatLeft = new THREE.Vector3(bx, 0.46, bz).addScaledVector(rightDir, -0.54);
+      const seatRight = new THREE.Vector3(bx, 0.46, bz).addScaledVector(rightDir, 0.54);
+
       interactables.push({
         id: `ch1_bench_${idx}`,
         type: 'bench',
         position: new THREE.Vector3(bx, 0, bz),
-        seatPos: new THREE.Vector3(bx, 0.46, bz),
+        seatPos: seatLeft,
+        seatPositions: [seatLeft, seatRight],
         seatRotY: rot,
-        radius: 1.85,
-        label: "E — O'tirish",
+        radius: 2.15,
+        label: "E — O'tirish (2 kishilik)",
       });
     });
+
+    // Decorative wooden fences framing the village garden corners
+    [
+      [-10.2, 12.6, 0.28, 4.4],
+      [10.2, 12.6, -0.28, 4.4],
+      [-9.8, -17.2, -0.2, 4.6],
+      [9.8, -17.2, 0.2, 4.6],
+    ].forEach(([fx, fz, rot, len]) => {
+      const fence = createWoodenFence(len, textures);
+      fence.position.set(fx, 0, fz);
+      fence.rotation.y = rot;
+      group.add(fence);
+      colliders.push({ kind: 'obb', cx: fx, cz: fz, hx: len / 2, hz: 0.16, rotY: -rot, maxY: 1.1 });
+    });
+
+    // Subtle snow footprint trails connecting plaza to cottages
+    group.add(
+      createFootprintsTrail([
+        { x: -1.8, z: 11.2 },
+        { x: -2.4, z: 7.4 },
+        { x: -6.8, z: 6.2 },
+        { x: -10.5, z: 4.8 },
+      ]),
+      createFootprintsTrail([
+        { x: 1.8, z: 11.2 },
+        { x: 2.4, z: 7.4 },
+        { x: 6.8, z: 6.0 },
+        { x: 10.5, z: 4.5 },
+      ])
+    );
 
     // Pine trees with trunk-only circle colliders
     const treeCount = Math.floor(20 * envDetail);

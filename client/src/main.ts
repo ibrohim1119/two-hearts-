@@ -26,8 +26,9 @@ let selectedRole: PenguinRole = 'male';
 let playerName = '';
 let joinExpanded = false;
 let joinCodeDraft = '';
-let activeModal: 'none' | 'multiplayer' | 'settings' | 'pause' | 'chapters' | 'cosmetics' | 'house' | 'credits' | 'memory' = 'none';
+let activeModal: 'none' | 'multiplayer' | 'settings' | 'pause' | 'chapters' | 'cosmetics' | 'house' | 'credits' | 'memory' | 'book' = 'none';
 let memoryData = { title: '', text: '' };
+let bookData = { title: '', pages: [] as string[], pageIndex: 0 };
 let onlineStatus = false;
 let currentPrompt: string | null = null;
 
@@ -189,6 +190,11 @@ const game = new TwoHeartsGame(gameRoot, {
     activeModal = 'memory';
     renderModal();
   },
+  onBookRead: (title, pages) => {
+    bookData = { title, pages, pageIndex: 0 };
+    activeModal = 'book';
+    renderModal();
+  },
 });
 
 game.input.onPause = () => {
@@ -344,6 +350,20 @@ function renderModal(): void {
       <div style="font-weight:700; color:var(--accent-pink);">${memoryData.title}</div>
       <p style="line-height:1.6; color:var(--text-soft);">“${memoryData.text}”</p>
     `;
+  } else if (activeModal === 'book') {
+    const total = Math.max(1, bookData.pages.length);
+    const cur = Math.min(total - 1, Math.max(0, bookData.pageIndex));
+    body = `
+      <h2><span class="modal-title-wrap">${ICONS.sparkles}<span>${bookData.title}</span></span><button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button></h2>
+      <div style="background:rgba(247,238,216,0.12); border:1px solid rgba(255,224,138,0.3); border-radius:16px; padding:18px; line-height:1.75; color:#f7eed8; font-size:0.96rem; min-height:110px;">
+        ${bookData.pages[cur] || ''}
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <button class="btn btn-small" id="b-prev" ${cur <= 0 ? 'disabled style="opacity:0.4;"' : ''}>Oldingi</button>
+        <span style="font-size:0.8rem; color:var(--text-soft);">${cur + 1} / ${total}</span>
+        <button class="btn btn-small btn-primary" id="b-next" ${cur >= total - 1 ? 'disabled style="opacity:0.4;"' : ''}>Keyingi</button>
+      </div>
+    `;
   } else if (activeModal === 'credits') {
     body = `
       <h2><span class="modal-title-wrap">${ICONS.info}<span>Credits</span></span><button class="modal-close-btn" id="m-close" aria-label="Close">${ICONS.close}</button></h2>
@@ -369,6 +389,19 @@ function renderModal(): void {
   root.querySelector('#m-close')?.addEventListener('click', () => {
     activeModal = 'none';
     renderModal();
+  });
+
+  root.querySelector('#b-prev')?.addEventListener('click', () => {
+    if (bookData.pageIndex > 0) {
+      bookData.pageIndex--;
+      renderModal();
+    }
+  });
+  root.querySelector('#b-next')?.addEventListener('click', () => {
+    if (bookData.pageIndex < bookData.pages.length - 1) {
+      bookData.pageIndex++;
+      renderModal();
+    }
   });
 
   // Multiplayer Modal bindings
